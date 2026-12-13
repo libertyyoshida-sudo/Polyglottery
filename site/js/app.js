@@ -2,6 +2,7 @@
 import { LANGS, PASSAGES, OUTPUT_PROMPTS } from './data.js';
 import { PHRASES, PHRASE_BY_ID, ASKED_BY, textOf, chunksOf, buildUp, linked } from './phrases.js';
 import { PROFILES, diagnose, nextPhrases, stageProgress, langProgress, recommendLanguages } from './recommend.js';
+import { LANG_BY_CODE, FOCUSES, rankLanguages, speakersLabel } from './languages.js';
 import { newCard, review, isMastered } from './srs.js';
 import { buildMenu, STEP_LABELS, dayKey, streak, estimatedCoverage } from './plan.js';
 import { load, save, emptyState } from './store.js';
@@ -151,6 +152,11 @@ function greeting() {
       : ['Good evening! 5 minutes before bed?', 'こんばんは！寝る前の5分、どう？'];
 }
 
+/** ホームに出す言語: 英語・いま選んでいる言語・練習したことのある言語 */
+function myLangs() {
+  return Object.keys(LANGS).filter((code) => code === 'en' || code === state.lang || Object.keys(state.cards[code] || {}).length > 0);
+}
+
 function home() {
   const p = partner();
   const prog = todayProgress(state, today());
@@ -167,8 +173,9 @@ function home() {
   render(
     h('section', { class: 'panel hero' },
       h('div', { class: 'langs', role: 'radiogroup', 'aria-label': '学習する言語' },
-        Object.entries(LANGS).map(([code, { label }]) =>
-          h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.lang === code), class: 'seg', onclick: () => { state.lang = code; persist(); home(); } }, label))),
+        myLangs().map((code) =>
+          h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.lang === code), class: 'seg', onclick: () => { state.lang = code; persist(); home(); } }, LANGS[code].label)),
+        h('a', { class: 'seg seg-add', href: '#/phrases', 'aria-label': '言語をふやす（おすすめの順番を見る）' }, '＋言語')),
       bubble(p, greeting(), { size: 96 }).node,
       h('div', { class: 'hero-meta' },
         h('span', { class: 'chip' }, `${p.city}・${p.accent}`),
@@ -386,7 +393,7 @@ function phrases() {
   const prof = PROFILES[state.profile];
   const cards = state.cards[state.lang];
   const today_ = nextPhrases(cards, state.profile, Date.now()).slice(0, 6);
-  const recs = recommendLanguages(state.cards);
+  const recs = recommendLanguages(state.cards, state.langFocus);
   const ROLE = { main: 'メイン', keep: '維持', next: '次に始める' };
   render(
     h('section', { class: 'panel' },
@@ -405,6 +412,7 @@ function phrases() {
           h('span', { class: 'hint' }, r.reason),
           r.lang !== state.lang && r.role !== 'next' ? btn('この言語にする', () => { state.lang = r.lang; persist(); phrases(); }, 'small ghost') : null))),
     ),
+    langOrderPanel(),
     h('section', { class: 'panel' },
       h('h3', {}, `今日のおすすめ（${LANGS[state.lang].label}）`),
       h('p', { class: 'hint' }, '復習が先、そのあと新しいフレーズ。質問と答えはセットで覚えます。'),
@@ -424,6 +432,33 @@ function phrases() {
           h('ol', { class: 'phrase-list' }, PHRASES.filter((ph) => ph.stage === st.n).map((ph) => phraseRow(ph, cards))));
       }),
     ),
+  );
+}
+
+/** 英語のあとの言語の順番。観点を切り替えると並びが変わる */
+function langOrderPanel() {
+  const stars = (n) => '★'.repeat(n) + '☆'.repeat(3 - n);
+  return h('section', { class: 'panel' },
+    h('h3', {}, '英語のあと、どの言語にする？'),
+    h('p', { class: 'hint' }, '英語で土台を作ったら、99の「言いたいこと」を別の言語に入れ替えていきます。何を重視するかで順番が変わります。'),
+    h('div', { class: 'langs focus', role: 'radiogroup', 'aria-label': '順番の観点' },
+      Object.entries(FOCUSES).map(([key, f]) =>
+        h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.langFocus === key), class: 'seg', title: f.hint,
+          onclick: () => { state.langFocus = key; persist(); phrases(); } }, f.label))),
+    h('p', { class: 'hint' }, FOCUSES[state.langFocus].hint),
+    h('ol', { class: 'lang-rank' }, rankLanguages(state.langFocus).map(({ code }, i) => {
+      const l = LANG_BY_CODE[code];
+      const n = langProgress(state.cards[code] || {}).learned;
+      return h('li', { class: state.lang === code ? 'current' : '' },
+        h('span', { class: 'rank' }, `${i + 1}`),
+        h('div', { class: 'lang-body' },
+          h('strong', {}, l.label), h('span', { class: 'hint' }, ` 話者${speakersLabel(l.speakers)}${n ? `・${n}/99` : ''}`),
+          h('p', { class: 'fit' }, h('span', { class: 'stars', 'aria-label': `日本語との近さ ${l.ja}/3` }, `日本語に近い ${stars(l.ja)}`), ' ', l.jaWhy),
+          h('p', { class: 'fit' }, h('span', { class: 'stars', 'aria-label': `英語へのプラス ${l.en}/3` }, `英語にプラス ${stars(l.en)}`), ' ', l.enWhy),
+          l.note ? h('p', { class: 'hint' }, l.note) : null,
+          state.lang === code ? h('span', { class: 'chip' }, '練習中') : btn('ためしてみる', () => { state.lang = code; persist(); phrases(); }, 'small ghost')));
+    })),
+    h('p', { class: 'hint' }, '話者数は Ethnologue 2025 前後の公開値（母語＋第二言語）の目安です。訳はモック用で、ネイティブの監修前です。'),
   );
 }
 

@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { CHARACTERS, CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER, pickVoice } from '../site/js/characters.js';
 import { PASSAGES } from '../site/js/data.js';
 import { PHRASES } from '../site/js/phrases.js';
+import { LANG_CODES } from '../site/js/languages.js';
 
 test('キャラIDは一意で、必須項目がそろう', () => {
   assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, CHARACTERS.length);
@@ -12,7 +13,7 @@ test('キャラIDは一意で、必須項目がそろう', () => {
     for (const k of ['name', 'city', 'accent', 'intro', 'hello', 'color', 'skin', 'hair', 'outfit', 'eyes']) assert.ok(c[k], `${c.id}.${k}`);
     assert.equal(c.catchphrase.length, 2, `${c.id} の決めぜりふは [英語, 日本語]`);
     assert.ok(existsSync(new URL(`../site/img/chars/${c.id}.svg`, import.meta.url)), `${c.id} の顔イラストがある`);
-    assert.ok(['en', 'es', 'id'].includes(c.lang));
+    assert.ok(LANG_CODES.includes(c.lang), `${c.id} の言語`);
     assert.ok(c.voices.length > 0);
   }
 });
@@ -23,6 +24,15 @@ test('英語は指定のアクセントをすべて含む', () => {
     assert.ok(accents.includes(a), a);
   }
   assert.ok(CHARACTERS.filter((c) => c.kind === 'second').length >= 8, '英語が母語ではない話し手が十分いる');
+});
+
+test('どの言語にも最初から話せるパートナーがいる', () => {
+  for (const code of LANG_CODES) assert.ok(DEFAULT_PARTNER[code], code);
+});
+
+test('とにかく話して通じる「日本語まじりの英語」のなかまがいる（実在の人物ではないオリジナル）', () => {
+  const c = CHARACTERS.find((x) => x.accent === '日本語まじりの英語');
+  assert.ok(c && c.kind === 'katakana' && c.starter);
 });
 
 test('最初のパートナーは最初から出会っているキャラで、言語が一致', () => {

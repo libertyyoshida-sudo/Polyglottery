@@ -1,15 +1,15 @@
 // 端末内保存（localStorage）。ログイン不要モックのため、データはこの端末から外に出ない。
 // 読み込み時は形を検証し、壊れたデータや想定外の値は捨てて初期状態に戻す。
 import { CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER } from './characters.js';
+import { LANG_CODES, FOCUSES } from './languages.js';
 
 export const STORAGE_KEY = 'polyglottery:v1';
-const LANG_CODES = ['en', 'es', 'id'];
 
 export function emptyState() {
   return {
     version: 1,
     lang: 'en',
-    cards: { en: {}, es: {}, id: {} },
+    cards: Object.fromEntries(LANG_CODES.map((c) => [c, {}])),
     days: [],
     notes: [],
     xp: 0,
@@ -18,6 +18,7 @@ export function emptyState() {
     unlocked: [...STARTER_IDS],
     partner: { ...DEFAULT_PARTNER },
     profile: null, // かんたん診断の結果（'school' | 'fresh' | 'talker'）
+    langFocus: 'balance', // 言語の順番のおすすめで重視する観点（languages.js の FOCUSES）
   };
 }
 
@@ -71,6 +72,7 @@ export function parseState(raw) {
     }
   }
   if (['school', 'fresh', 'talker'].includes(data.profile)) base.profile = data.profile;
+  if (typeof data.langFocus === 'string' && Object.hasOwn(FOCUSES, data.langFocus)) base.langFocus = data.langFocus;
   return base;
 }
 

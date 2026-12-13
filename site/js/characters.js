@@ -7,7 +7,7 @@
 
 /**
  * @typedef {{
- *   id: string, name: string, lang: 'en'|'es'|'id', city: string, accent: string,
+ *   id: string, name: string, lang: string, city: string, accent: string,
  *   kind: 'native'|'second'|'katakana', voices: string[], rate?: number, pitch?: number,
  *   intro: string, hello: string, color: string, skin: string, hair: string,
  *   hairStyle: 'short'|'long'|'bun'|'curly'|'bob'|'spiky'|'wrap', extra?: 'glasses'|'earring'|'cap'|'freckles',
@@ -25,6 +25,9 @@ export const CHARACTERS = [
   { id: 'hiro', name: 'ヒロ', lang: 'en', city: '大阪', accent: '日本語訛りの英語', kind: 'second', voices: ['ja-JP'], rate: 0.95,
     intro: '海外営業10年。発音より「通じる」が大事やで。', hello: "Hi, I'm Hiro from Osaka. Nice to meet you!",
     color: '#4f8cff', skin: '#efc9a8', hair: '#1c1c1c', hairStyle: 'spiky', outfit: '#2f4b7c', eyes: 'smile', catchphrase: ['Good, good! You can speak!', 'いいね！話せてるよ！'], starter: true },
+  { id: 'daichi', name: 'ダイチ', lang: 'en', city: '福岡', accent: '日本語まじりの英語', kind: 'katakana', voices: ['ja-JP'], rate: 1.05,
+    intro: '商店街の八百屋さん。単語と身ぶりで海外のお客さんと毎日しゃべってる。文法より「とにかく話す」！', hello: 'ハロー！アイム・ダイチ。トマト、ベリー・フレッシュ！',
+    color: '#ffb000', skin: '#e9bf98', hair: '#231a12', hairStyle: 'spiky', outfit: '#2b8a3e', eyes: 'smile', catchphrase: ['Word, word, OK! You talk, you win!（ワード・ワード・OK！ユー・トーク・ユー・ウィン！）', '単語だけでOK！しゃべった人の勝ち！'], extra: 'cap', starter: true },
   // ---- 英語: ネイティブ ----
   { id: 'jake', name: 'ジェイク', lang: 'en', city: 'シカゴ', accent: 'アメリカ英語', kind: 'native', voices: ['en-US'],
     intro: 'バスケとピザが好きな大学院生。ゆっくり話すよ。', hello: "Hey! I'm Jake from Chicago.",
@@ -80,15 +83,47 @@ export const CHARACTERS = [
   { id: 'budi', name: 'ブディ', lang: 'id', city: 'バリ', accent: 'バリのインドネシア語', kind: 'native', voices: ['id-ID'], rate: 0.9, pitch: 0.85,
     intro: 'サーフィンの先生。のんびり話すよ。', hello: 'Halo! Saya Budi dari Bali.',
     color: '#1c7ed6', skin: '#b88358', hair: '#151515', hairStyle: 'short', outfit: '#2a9d8f', eyes: 'smile', catchphrase: ['Santai! Take it easy, you are doing great!', 'のんびりいこう、いい感じ！'] },
+  // ---- 中国語 ----
+  { id: 'xiaoyu', name: 'シャオユー', lang: 'zh', city: '成都', accent: '標準中国語（普通话）', kind: 'native', voices: ['zh-CN', 'zh-TW'],
+    intro: 'ゲーム会社のプログラマー。漢字が読める日本人は有利だよ！', hello: '你好！我是小雨，来自成都。',
+    color: '#e8590c', skin: '#f3d2b3', hair: '#1a1410', hairStyle: 'bob', outfit: '#364fc7', eyes: 'open', catchphrase: ['很好！Very good!', 'すごくいい！'], starter: true },
+  // ---- ヒンディー語 ----
+  { id: 'arjun', name: 'アルジュン', lang: 'hi', city: 'ジャイプル', accent: 'ヒンディー語', kind: 'native', voices: ['hi-IN'],
+    intro: '写真家。語順は日本語と同じだから、思ったより話しやすいよ。', hello: 'नमस्ते! मैं अर्जुन हूँ, जयपुर से।',
+    color: '#c2255c', skin: '#a8774f', hair: '#120d0a', hairStyle: 'short', outfit: '#f8f9fa', eyes: 'smile', catchphrase: ['बहुत बढ़िया! Very good!', 'とってもいい！'], extra: 'glasses', starter: true },
+  // ---- フランス語 ----
+  { id: 'theo', name: 'テオ', lang: 'fr', city: 'リヨン', accent: 'フランスのフランス語', kind: 'native', voices: ['fr-FR', 'fr-CA'],
+    intro: '自転車の整備士。英語の単語の多くはフランス語から来てるんだ。', hello: 'Salut ! Je suis Théo, de Lyon.',
+    color: '#1971c2', skin: '#f2cfb4', hair: '#5c3b1e', hairStyle: 'curly', outfit: '#495057', eyes: 'open', catchphrase: ['Super ! Great job!', '最高！'], starter: true },
+  // ---- ベンガル語 ----
+  { id: 'rumi', name: 'ルミ', lang: 'bn', city: 'ダッカ', accent: 'ベンガル語', kind: 'native', voices: ['bn-BD', 'bn-IN'],
+    intro: '小学校の先生。詩と歌が大好き。ゆっくり教えるね。', hello: 'হ্যালো! আমি রুমি, ঢাকা থেকে।',
+    color: '#2f9e44', skin: '#9c6b47', hair: '#100c0a', hairStyle: 'long', outfit: '#fcc419', eyes: 'smile', catchphrase: ['খুব ভালো! Very good!', 'とても上手！'], starter: true },
+  // ---- ポルトガル語 ----
+  { id: 'rafael', name: 'ラファエル', lang: 'pt', city: 'サルヴァドール', accent: 'ブラジルのポルトガル語', kind: 'native', voices: ['pt-BR', 'pt-PT'],
+    intro: 'アプリ開発者。日系の友だちが多くて、日本が大好き。', hello: 'Oi! Eu sou o Rafael, de Salvador.',
+    color: '#0ca678', skin: '#8d5a3b', hair: '#0f0b08', hairStyle: 'short', outfit: '#ffd43b', eyes: 'open', catchphrase: ['Muito bem! Very good!', 'すごくいい！'], starter: true },
+  // ---- ドイツ語 ----
+  { id: 'lena', name: 'レナ', lang: 'de', city: 'ハンブルク', accent: 'ドイツのドイツ語', kind: 'native', voices: ['de-DE', 'de-AT'],
+    intro: '港で働く通訳。ドイツ語は英語の兄弟だよ。', hello: 'Hallo! Ich bin Lena aus Hamburg.',
+    color: '#7048e8', skin: '#f5d6c0', hair: '#d9a441', hairStyle: 'bun', outfit: '#1d3557', eyes: 'open', catchphrase: ['Sehr gut! Very good!', 'とてもいい！'], starter: true },
+  // ---- 韓国語 ----
+  { id: 'jiwoo', name: 'ジウ', lang: 'ko', city: '釜山', accent: '韓国語', kind: 'native', voices: ['ko-KR'],
+    intro: '水族館の飼育員。語順も助詞も日本語とそっくりだよ。', hello: '안녕하세요! 저는 지우예요. 부산에서 왔어요.',
+    color: '#15aabf', skin: '#f4d4b8', hair: '#221a14', hairStyle: 'short', outfit: '#e64980', eyes: 'smile', catchphrase: ['잘했어요! Good job!', 'よくできました！'], starter: true },
+  // ---- ミャンマー語 ----
+  { id: 'thiri', name: 'ティリ', lang: 'my', city: 'ヤンゴン', accent: 'ミャンマー語', kind: 'native', voices: ['my-MM'],
+    intro: '薬剤師。語順は日本語と同じ。文字はゆっくり覚えよう。', hello: 'မင်္ဂလာပါ။ ကျွန်မ သီရိ ပါ။',
+    color: '#d6336c', skin: '#c08a62', hair: '#130e0b', hairStyle: 'bun', outfit: '#74c0fc', eyes: 'open', catchphrase: ['တော်တယ်! Very good!', '上手！'], extra: 'earring', starter: true },
 ];
 
 export const CHARACTER_BY_ID = Object.fromEntries(CHARACTERS.map((c) => [c.id, c]));
 
 export const STARTER_IDS = CHARACTERS.filter((c) => c.starter).map((c) => c.id);
 
-export const DEFAULT_PARTNER = { en: 'kanako', es: 'lucia', id: 'putri' };
+export const DEFAULT_PARTNER = { en: 'kanako', es: 'lucia', id: 'putri', zh: 'xiaoyu', hi: 'arjun', fr: 'theo', bn: 'rumi', pt: 'rafael', de: 'lena', ko: 'jiwoo', my: 'thiri' };
 
-export const KIND_LABELS = { katakana: 'はじめの一歩', native: '母語の英語', second: '第二言語の英語' };
+export const KIND_LABELS = { katakana: 'はじめの一歩（カタカナ・日本語英語）', native: '母語の英語', second: '第二言語の英語' };
 
 const norm = (tag) => String(tag || '').replace('_', '-').toLowerCase();
 

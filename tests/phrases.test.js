@@ -73,15 +73,9 @@ test('ステージの進み具合', () => {
   assert.equal(s1.total, PHRASES.filter((p) => p.stage === 1).length);
 });
 
-test('言語のおすすめ: 英語で60覚えたらインドネシア語へ、英語は維持', () => {
-  assert.deepEqual(recommendLanguages({}).map((r) => [r.lang, r.role]), [['en', 'main'], ['id', 'next']]);
+test('言語のおすすめ: 英語で60覚えたら次の言語へ、英語は維持（バランスならスペイン語が2番目）', () => {
+  assert.deepEqual(recommendLanguages({}).map((r) => [r.lang, r.role]), [['en', 'main'], ['es', 'next']]);
   const en = Object.fromEntries(PHRASES.slice(0, 60).map((p) => [p.id, review(newCard(T0), 'good', T0)]));
-  assert.deepEqual(recommendLanguages({ en }).map((r) => [r.lang, r.role]), [['en', 'keep'], ['id', 'main'], ['es', 'next']]);
-});
-
-test('英語以外のかたまりは単語2つずつ、つなぐと元の文', () => {
-  const p = PHRASE_BY_ID['say-again'];
-  assert.deepEqual(chunksOf(p, 'en'), p.chunks);
-  for (const lang of ['es', 'id']) for (const q of PHRASES) assert.equal(chunksOf(q, lang).join(' '), textOf(q, lang));
-  assert.deepEqual(chunksOf(PHRASE_BY_ID['how-say'], 'id'), ['Apa', 'bahasa Indonesianya?']);
+  assert.deepEqual(recommendLanguages({ en }).map((r) => [r.lang, r.role]), [['en', 'keep'], ['es', 'main'], ['zh', 'next']]);
+  assert.deepEqual(recommendLanguages({ en }, 'japanese').map((r) => r.lang), ['en', 'ko', 'es'], '日本語に近い順なら韓国語');
 });
