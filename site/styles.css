@@ -447,3 +447,28 @@ body.hide-reading .reading { display: none; }
 .build-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .part-btn { font: inherit; font-size: 1.2rem; min-width: 2.4em; height: 2.4em; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; cursor: pointer; }
 .part-btn[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft, #fff0e6); font-weight: 800; }
+
+/* ---- 単語の組み立てと看板 ---- */
+.word-picks { flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.word-picks .btn { font-size: 1.15rem; }
+.word-steps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.word-step { font-size: 1.6rem; padding: 4px 10px; border: 2px dashed var(--line); border-radius: 10px; background: var(--panel); opacity: 0; animation: step-in 0.35s ease-out var(--delay, 0s) forwards; }
+.word-step.last { border-style: solid; border-color: var(--brand); font-weight: 800; font-size: 2rem; }
+@keyframes step-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .word-step { animation: none; opacity: 1; } }
+.word-read { display: flex; flex-wrap: wrap; gap: 10px; align-items: baseline; margin: 6px 0; }
+.word-read strong { font-size: 1.4rem; }
+.sign-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.sign-item { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.sign { font: inherit; width: 100%; min-height: 72px; display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; padding: 10px; border-radius: 8px; border: 3px solid transparent; cursor: pointer; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15); }
+.sign:disabled { cursor: default; }
+.sign-text { font-size: 1.35rem; font-weight: 800; letter-spacing: 0.02em; overflow-wrap: anywhere; }
+.sign-sub { font-size: 1.1rem; font-weight: 700; }
+.sign-exit { background: #1f8a4c; color: #fff; }
+.sign-info { background: #1d5fa8; color: #fff; }
+.sign-open { background: #fff; color: #1f8a4c; border-color: #1f8a4c; }
+.sign-closed { background: #fff; color: #c0392b; border-color: #c0392b; }
+.sign-stop { background: #c0392b; color: #fff; }
+.sign-shop { background: #23264a; color: #ffd76a; }
+.sign-menu { background: #2f3a2f; color: #f6f1e3; border-color: #8a6d3b; flex-direction: column; gap: 2px; }
+.sign-menu .sign-sub { color: #ffd76a; }
