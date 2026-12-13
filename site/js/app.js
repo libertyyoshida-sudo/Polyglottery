@@ -12,6 +12,7 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
+import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox } from './scripts.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
 // ---- 保存 ----
@@ -951,7 +952,11 @@ function scenesBanner() {
     h('h3', {}, 'シーン別の会話集'),
     h('div', { class: 'pack-links' }, SCENE_PACKS.map((pk) =>
       h('a', { class: 'pack-link', href: `#/scenes/${pk.id}` },
-        h('span', { 'aria-hidden': 'true' }, pk.icon), h('strong', {}, pk.title), h('small', {}, pk.role)))));
+        h('span', { 'aria-hidden': 'true' }, pk.icon), h('strong', {}, pk.title), h('small', {}, pk.role)))),
+    h('h3', {}, '文字の書き方'),
+    h('div', { class: 'pack-links' },
+      h('a', { class: 'pack-link', href: '#/letters' },
+        h('span', { 'aria-hidden': 'true' }, '✍️'), h('strong', {}, '書き順と読み方'), h('small', {}, 'ハングル・タイ文字・アラビア文字など'))));
 }
 
 let sceneLangPick = null; // 会話集で選んでいる言語（保存しない）
@@ -1007,6 +1012,146 @@ function sceneScreen(pack, scene) {
 }
 
 // ---- ルーティング ----
+// ---- 文字の書き方（書き順アニメーション） ----
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** SVG の要素を作る（文字列は textContent で入れる） */
+function svgEl(tag, attrs = {}, text = null) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  if (text != null) el.textContent = text;
+  return el;
+}
+let animSeq = 0;
+/**
+ * 書き順アニメーション。筆の通り道（マスク）に沿って、端末のフォントの文字を少しずつ見せる。
+ * 書きはじめに番号を置く。終わったら文字全体を表示する。
+ */
+function strokeAnim(script, letter, slow = false) {
+  const id = `stroke-mask-${++animSeq}`;
+  const times = strokeTimeline(letter.strokes.length, slow);
+  const mask = svgEl('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 100, height: 100 });
+  const brushes = svgEl('g');
+  const measure = svgEl('g', { class: 'measure' });
+  const nums = svgEl('g', { class: 'nums', 'aria-hidden': 'true' });
+  const marks = [];
+  letter.strokes.forEach((d, i) => {
+    const t = times[i];
+    const brush = svgEl('path', { d, pathLength: 1, class: 'brush' });
+    brush.style.setProperty('--delay', `${t.delay}s`);
+    brush.style.setProperty('--dur', `${t.dur}s`);
+    brushes.append(brush);
+    measure.append(svgEl('path', { d }));
+    const p = startOf(d);
+    if (p) {
+      const g = svgEl('g', { class: 'num' });
+      g.style.setProperty('--delay', `${t.delay}s`);
+      const c = svgEl('circle', { cx: p.x, cy: p.y, r: 4.5 });
+      const n = svgEl('text', { x: p.x, y: p.y }, String(i + 1));
+      g.append(c, n);
+      nums.append(g);
+      marks.push({ p, c, n });
+    }
+  });
+  mask.append(brushes);
+  const ghost = svgEl('text', { x: 50, y: 52, class: 'glyph ghost', lang: script.lang }, letter.ch);
+  const ink = svgEl('text', { x: 50, y: 52, class: 'glyph ink', lang: script.lang, mask: `url(#${id})` }, letter.ch);
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', class: 'stroke-svg', role: 'img', 'aria-label': `${letter.ch}（${letter.name}）の書き順。${letter.strokes.length}画` });
+  const defs = svgEl('defs');
+  defs.append(mask);
+  svg.append(defs, svgEl('path', { d: 'M50 0 V100 M0 50 H100', class: 'grid' }), ghost, ink, measure, nums);
+  // 通り道を、実際に表示された文字の形（インクの範囲）に合わせる
+  requestAnimationFrame(() => {
+    const inkBox = glyphInkBox(letter.ch, ghost);
+    if (!inkBox || !svg.isConnected) return;
+    const f = fitBox(measure.getBBox(), inkBox);
+    brushes.setAttribute('transform', `matrix(${f.sx} 0 0 ${f.sy} ${f.tx} ${f.ty})`);
+    for (const b of brushes.children) b.style.setProperty('--w', String(16 / ((f.sx + f.sy) / 2)));
+    for (const m of marks) {
+      const x = m.p.x * f.sx + f.tx, y = m.p.y * f.sy + f.ty;
+      m.c.setAttribute('cx', String(x)); m.c.setAttribute('cy', String(y));
+      m.n.setAttribute('x', String(x)); m.n.setAttribute('y', String(y));
+    }
+  });
+  const last = times[times.length - 1];
+  const sid = screenId;
+  setTimeout(() => { if (sid === screenId) ink.removeAttribute('mask'); }, (last.delay + last.dur) * 1000 + 300);
+  return svg;
+}
+/** 文字のインクの範囲（SVG の座標）。canvas の measureText で、フォントの実際の形から測る */
+function glyphInkBox(ch, textEl) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return null;
+  const cs = getComputedStyle(textEl);
+  const size = parseFloat(cs.fontSize) || 70;
+  ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const m = ctx.measureText(ch);
+  const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+  const hgt = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  if (!(w > 0) || !(hgt > 0)) return null;
+  return { x: 50 - m.actualBoundingBoxLeft, y: 52 - m.actualBoundingBoxAscent, width: w, height: hgt };
+}
+function speakLetter(script, letter) {
+  if (!canSpeak) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(letter.say);
+  const picked = pickVoice(voices, [script.speech]);
+  u.lang = picked ? picked.voice.lang : script.speech;
+  if (picked) u.voice = picked.voice;
+  u.rate = 0.8;
+  window.speechSynthesis.speak(u);
+}
+
+function lettersIndex() {
+  const card = (sc) => h('li', {}, h('a', { class: 'scene-link', href: `#/letters/${sc.id}/0` },
+    h('strong', {}, sc.name),
+    h('span', { class: 'letter-sample', lang: sc.lang }, sc.letters.slice(0, 6).map((l) => l.ch).join(' ')),
+    h('small', {}, `${sc.letters.length}文字`)));
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, '文字の書き方'),
+      h('p', { class: 'hint' }, '書き順を動きで見て、読み方と音を確かめます。形はあなたの端末のフォントで表示します。書き順と説明はモック用で未監修です。')),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'このアプリで学べる言語の文字'),
+      h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => s.inApp).map(card))),
+    h('section', { class: 'panel' },
+      h('h2', {}, '文字だけ（タイ語・アラビア語・シンハラ語）'),
+      h('p', { class: 'hint' }, 'まずは文字の形と音から。会話のレッスンは今後の候補です。'),
+      h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => !s.inApp).map(card))),
+  );
+}
+
+function letterScreen(script, index, slow = false) {
+  const letter = script.letters[index];
+  const stage = h('div', { class: 'stroke-stage' }, strokeAnim(script, letter, slow));
+  const replay = (sl) => { stage.replaceChildren(strokeAnim(script, letter, sl)); };
+  const go = (i) => { location.hash = `#/letters/${script.id}/${(i + script.letters.length) % script.letters.length}`; };
+  render(
+    h('section', { class: 'panel' },
+      h('p', { class: 'eyebrow' }, '✍️ 文字の書き方'),
+      h('h1', { class: 'title' }, script.name),
+      h('p', { class: 'hint' }, script.intro)),
+    h('section', { class: 'panel letter-card' },
+      stage,
+      h('div', { class: 'row center' },
+        btn('もう一度', () => replay(false), 'small'),
+        btn('🐢 ゆっくり', () => replay(true), 'small ghost'),
+        h('button', { type: 'button', class: 'btn small ghost', disabled: !canSpeak, onclick: () => speakLetter(script, letter) }, '🔊 音を聞く')),
+      h('dl', { class: 'letter-info' },
+        h('dt', {}, '名前'), h('dd', {}, letter.name),
+        h('dt', {}, '音'), h('dd', {}, `${letter.kana}（${letter.sound}）`),
+        h('dt', {}, '画数'), h('dd', {}, `${letter.strokes.length}画`)),
+      h('p', { class: 'tip' }, letter.note),
+      h('div', { class: 'row center' }, btn('← まえ', () => go(index - 1), 'small ghost'), btn('つぎ →', () => go(index + 1), 'small'))),
+    h('section', { class: 'panel' },
+      h('h3', {}, 'ほかの文字'),
+      h('div', { class: 'letter-grid' }, script.letters.map((l, i) =>
+        h('a', { class: 'letter-cell', href: `#/letters/${script.id}/${i}`, lang: script.lang, 'aria-current': i === index ? 'true' : false, 'aria-label': `${l.ch} ${l.name}` }, l.ch))),
+      h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る'))),
+  );
+}
+
 function route() {
   screenId += 1;
   session = null;
@@ -1020,6 +1165,13 @@ function route() {
   else if (r === '#/plans') plans();
   else if (r === '#/ai') aiChat();
   else if (r === '#/scenes') scenesIndex(null);
+  else if (r === '#/letters') lettersIndex();
+  else if (r.startsWith('#/letters/')) {
+    const [scriptId, idx] = r.slice('#/letters/'.length).split('/');
+    const found = findLetter(scriptId, idx ?? 0);
+    if (found && found.letter) letterScreen(found.script, found.index);
+    else lettersIndex();
+  }
   else if (r.startsWith('#/scenes/')) {
     const [packId, sceneId] = r.slice('#/scenes/'.length).split('/');
     const found = sceneId ? findScene(packId, sceneId) : null;

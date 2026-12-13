@@ -17,6 +17,7 @@
 
 - **CSP**（`site/index.html` の meta）: `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'`。外部通信・インラインスクリプト・外部CDNを禁止。
   - GitHub Pages はHTTPヘッダーを設定できないため `frame-ancestors`（クリックジャッキング対策）は効かない。モックはログインも操作の重みもないので許容し、フェーズ2の Cloudflare Pages では `_headers` で `frame-ancestors 'none'`、HSTS、`X-Content-Type-Options` 等を付ける。
+- **URLの値は検証する。** 会話集（`#/scenes/…`）と文字の書き方（`#/letters/<種類>/<番号>`）は、自分のデータにあるキーと範囲内の整数だけを受け付ける（`findScene`・`findLetter`）。SVG も `createElementNS` と `textContent` で作る。
 - **DOMへの文字列挿入は `textContent` のみ。** `innerHTML`・`eval`・`document.write`・外部URLの読み込みは `scripts/check-static.mjs` がCIで拒否する。
 - **保存データは信頼できない入力として扱う。** `store.js` で型・範囲・長さを検証し、`__proto__` 等のキーも弾く（テストあり）。
 - **音声合成**: ブラウザによってはネットワーク経由の声があり、読み上げる文がブラウザの音声サービスに送られうる。端末内の声（`localService`）を優先して選び、読み上げるのは固定のサンプル文だけにする（利用者が書いたメモは読み上げない）。
