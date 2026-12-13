@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CHARACTERS, CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER, pickVoice } from '../site/js/characters.js';
-import { itemsFor, PASSAGES } from '../site/js/data.js';
+import { PASSAGES } from '../site/js/data.js';
+import { PHRASES } from '../site/js/phrases.js';
 
 test('キャラIDは一意で、必須項目がそろう', () => {
   assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, CHARACTERS.length);
@@ -31,10 +32,9 @@ test('最初のパートナーは最初から出会っているキャラで、�
   }
 });
 
-test('英語の全項目と多読素材にカタカナ読みがある', () => {
-  for (const i of itemsFor('en')) assert.ok(i.kana && /[ァ-ヶー]/.test(i.kana), i.id);
+test('カタカナ英語キャラ用に、全フレーズと多読素材にカタカナの音がある', () => {
+  for (const p of PHRASES) assert.ok(/[ァ-ヶー]/.test(p.sound), p.id);
   assert.equal(PASSAGES.enKana.length, PASSAGES.en.length);
-  assert.equal(itemsFor('es')[0].kana, undefined);
 });
 
 test('pickVoice: 完全一致 → 端末内の声を優先 → 同じ言語の別地域 → null', () => {
