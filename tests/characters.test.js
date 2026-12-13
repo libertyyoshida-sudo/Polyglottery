@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { CHARACTERS, CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER, pickVoice } from '../site/js/characters.js';
+import { CHARACTERS, CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER, KIND_LABELS, pickVoice, listeningLevel, speechRate, speechPitch } from '../site/js/characters.js';
 import { PASSAGES } from '../site/js/data.js';
 import { PHRASES } from '../site/js/phrases.js';
 import { LANG_CODES } from '../site/js/languages.js';
@@ -68,4 +68,39 @@ test('顔イラストは生成スクリプトの出力と一致する（手で�
     assert.equal(readFileSync(new URL(`../site/img/chars/${c.id}.svg`, import.meta.url), 'utf8'), portrait(c), c.id);
   }
   assert.equal(readFileSync(new URL('../site/img/chars/locked.svg', import.meta.url), 'utf8'), lockedPortrait());
+});
+
+const EN = CHARACTERS.filter((c) => c.lang === 'en');
+
+test('英語のなかまは 年代・訛りの強さ・音のつながり を持つ', () => {
+  for (const c of EN) {
+    assert.ok(Number.isInteger(c.age) && c.age >= 10 && c.age <= 90 && c.age % 10 === 0, `${c.id}.age`);
+    for (const k of ['strength', 'linking']) assert.ok([1, 2, 3].includes(c[k]), `${c.id}.${k}`);
+    assert.ok(KIND_LABELS[c.kind], `${c.id}.kind`);
+  }
+  assert.ok(EN.filter((c) => c.strength === 3).length >= 8, '訛りの強いなかまが十分いる');
+});
+
+test('英語が公用語の国の英語が7か国以上ある', () => {
+  const accents = EN.filter((c) => c.kind === 'official').map((c) => c.accent);
+  for (const a of ['インド英語', 'シンガポール英語', 'ナイジェリア英語', 'ケニア英語', '南アフリカ英語', 'フィリピン英語', 'ジャマイカ英語']) assert.ok(accents.includes(a), a);
+});
+
+test('母語の英語は、同じ国の中で地域と年代のちがいがある（米・英・豪）', () => {
+  for (const tag of ['en-US', 'en-GB', 'en-AU']) {
+    const list = EN.filter((c) => c.kind === 'native' && c.voices[0] === tag);
+    assert.ok(new Set(list.map((c) => c.city)).size >= 2, `${tag} の地域`);
+    assert.ok(list.some((c) => c.age <= 20) && list.some((c) => c.age >= 60), `${tag} の若者と年配`);
+    assert.ok(new Set(list.map((c) => c.strength)).size >= 2, `${tag} の訛りの強さに幅`);
+  }
+});
+
+test('声の速さはつながりの強さに合わせる（指定があればそれ）、年配は少し低め', () => {
+  assert.ok(speechRate({ linking: 3 }) > speechRate({ linking: 2 }));
+  assert.ok(speechRate({ linking: 2 }) > speechRate({ linking: 1 }));
+  assert.equal(speechRate({ linking: 3, rate: 0.95 }), 0.95);
+  assert.equal(speechRate({}), 1);
+  assert.ok(speechPitch({ age: 70 }) < speechPitch({ age: 20 }));
+  assert.equal(speechPitch({ age: 70, pitch: 1.1 }), 1.1);
+  assert.equal(listeningLevel({ strength: 3, linking: 3 }), 6);
 });
