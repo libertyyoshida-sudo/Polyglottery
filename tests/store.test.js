@@ -85,3 +85,10 @@ test('言語の順番の観点は決まった値だけ受け付け、新しい�
   assert.equal(parseState(JSON.stringify({ version: 1, langFocus: '__proto__', lang: 'xx' })).langFocus, 'balance');
   assert.equal(parseState(JSON.stringify({ version: 1, lang: 'xx' })).lang, 'en');
 });
+
+test('AI会話お試しの回数は形を検証して読み込む', () => {
+  assert.deepEqual(parseState(JSON.stringify({ version: 1, trial: { day: '2026-12-13', used: 3 } })).trial, { day: '2026-12-13', used: 3 });
+  assert.deepEqual(parseState(JSON.stringify({ version: 1, trial: { day: '2026-12-13', used: 1e9 } })).trial, { day: '2026-12-13', used: 1000 });
+  assert.equal(parseState(JSON.stringify({ version: 1, trial: { day: 'x', used: 1 } })).trial, null);
+  assert.equal(parseState(JSON.stringify({ version: 1, trial: 'a' })).trial, null);
+});

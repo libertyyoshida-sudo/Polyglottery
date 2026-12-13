@@ -9,6 +9,8 @@ import { load, save, emptyState } from './store.js';
 import { CHARACTERS, CHARACTER_BY_ID, KIND_LABELS, pickVoice, listeningLevel, speechRate, speechPitch } from './characters.js';
 import { XP, levelInfo, addXp, todayProgress, weekStrip, drawCharacter, cheer, TICKETS_MAX } from './game.js';
 import { avatar } from './avatar.js';
+import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
+import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 
 // ---- 保存 ----
 // localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
@@ -213,7 +215,7 @@ function home() {
       stat('定着', `${mastered}`),
       stat('会話カバー率', `${Math.round(estimatedCoverage(mastered) * 1000) / 10}%`),
       stat('なかま', `${state.unlocked.length}/${CHARACTERS.length}`)),
-    h('p', { class: 'foot-actions' }, resetButton()),
+    h('p', { class: 'foot-actions' }, h('a', { class: 'link', href: '#/plans' }, 'プランを見る'), ' ', resetButton()),
   );
 }
 const stat = (label, value) => h('div', { class: 'mini' }, h('strong', {}, value), h('span', {}, label));
@@ -813,16 +815,116 @@ function finish() {
   ));
 }
 
+
+// ---- 料金プラン（モック: 表示だけ。購入・ログインはフェーズ2） ----
+function plans() {
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, 'プラン'),
+      h('p', { class: 'hint' }, '練習の中心（99フレーズ・なかま・復習）はずっと無料です。声と会話の相手で、プランを選べます。価格は予定です。'),
+    ),
+    ...PLANS.map((p) => h('section', { class: `panel plan plan-${p.id}` },
+      h('div', { class: 'plan-head' },
+        h('h2', {}, p.name),
+        h('strong', { class: 'plan-price' }, priceLabel(p))),
+      h('p', { class: 'plan-tag' }, p.tagline),
+      h('p', { class: 'hint' }, `声: ${p.voice}`),
+      h('ul', { class: 'plan-features' }, p.features.map((f) => h('li', {}, f))),
+      p.id === 'free'
+        ? h('a', { class: 'btn ghost', href: '#/ai' }, 'AI会話をお試しする')
+        : h('button', { type: 'button', class: 'btn', disabled: true }, 'ログイン後に選べます（準備中）'))),
+    h('p', { class: 'hint center' }, 'AI会話のお試しは、無料枠の範囲で1日の回数を決めています。混み合う日は早めに終わることがあります。'),
+  );
+}
+
+// ---- AI会話のお試し（モック: 台本で動くデモ。外部通信はしない） ----
+let chat = null; // { scenario, node, log: [{ who: 'ai'|'me', en, ja }] }
+const TRIAL_LIMIT = PLAN_BY_ID.free.aiTurnsPerDay;
+
+function aiChat() {
+  const p = CHARACTER_BY_ID[state.partner.en];
+  const left = trialLeft(state.trial, today(), TRIAL_LIMIT);
+  const head = h('section', { class: 'panel' },
+    h('h1', { class: 'title' }, 'AI会話（お試し）'),
+    h('p', { class: 'demo-note' }, 'モックの間は台本で動くデモです。本番ではAIがその場で返事をして、あなたが話した英語も聞き取ります。'),
+    h('p', { class: 'trial-left', 'aria-live': 'polite' }, `今日のお試し あと ${left} / ${TRIAL_LIMIT} 往復`),
+    state.lang !== 'en' ? h('p', { class: 'hint' }, 'お試しデモは英語だけです。') : null,
+  );
+  if (!chat) {
+    render(head,
+      h('section', { class: 'panel' },
+        h('h3', {}, 'どの話をする？'),
+        h('div', { class: 'scenario-list' }, SCENARIOS.map((sc) =>
+          h('button', { type: 'button', class: 'scenario', onclick: () => {
+            chat = { scenario: sc, node: sc.start, log: [] };
+            const n = sc.nodes[sc.start];
+            chat.log.push({ who: 'ai', en: n.ai[0], ja: n.ai[1] });
+            aiChat();
+            speakAs(p, n.ai[0]);
+          } },
+          h('strong', {}, sc.title), h('span', { class: 'hint' }, `ねらい: ${sc.goal}`))))),
+      h('p', { class: 'center' }, h('a', { class: 'link', href: '#/plans' }, 'プランを見る')),
+    );
+    return;
+  }
+  const node = chat.scenario.nodes[chat.node];
+  const log = h('ol', { class: 'chat-log' }, chat.log.map((m) => m.who === 'ai'
+    ? h('li', { class: 'msg ai' }, avatar(p, { size: 40 }),
+      h('div', { class: 'msg-body' },
+        h('p', { class: 'msg-en', lang: 'en' }, m.en), h('p', { class: 'msg-ja' }, m.ja), playBtn(p, m.en)))
+    : h('li', { class: 'msg me' }, h('div', { class: 'msg-body' }, h('p', { class: 'msg-en', lang: 'en' }, m.en), h('p', { class: 'msg-ja' }, m.ja)))));
+  let foot;
+  if (node.end) {
+    foot = h('section', { class: 'panel center' },
+      h('p', {}, 'おつかれさま！最後まで話せました。'),
+      btn('別の話をする', () => { chat = null; aiChat(); }, 'big'),
+      h('a', { class: 'link', href: '#/plans' }, 'もっと話したいときは「AI会話」プラン'));
+  } else if (left <= 0) {
+    foot = h('section', { class: 'panel center' },
+      h('p', {}, '今日のお試しはここまで。明日また話そう！'),
+      h('a', { class: 'btn', href: '#/plans' }, 'プランを見る'));
+  } else {
+    foot = h('section', { class: 'panel' },
+      h('p', { class: 'hint' }, '返事を選んで、声に出して言ってから押そう。'),
+      h('div', { class: 'choices' }, node.choices.map((c, i) =>
+        h('button', { type: 'button', class: 'choice', onclick: (e) => {
+          const t = useTrial(state.trial, today(), TRIAL_LIMIT);
+          if (!t) { aiChat(); return; }
+          e.currentTarget.disabled = true;
+          state.trial = t;
+          persist();
+          chat.log.push({ who: 'me', en: c.en, ja: c.ja });
+          const next = nextNode(chat.scenario, chat.node, i);
+          const id = screenId;
+          aiChat();
+          setTimeout(() => {
+            if (id !== screenId || !chat || !next) return;
+            chat.node = next;
+            const n = chat.scenario.nodes[next];
+            chat.log.push({ who: 'ai', en: n.ai[0], ja: n.ai[1] });
+            aiChat();
+            speakAs(p, n.ai[0]);
+          }, 700);
+        } }, h('span', { lang: 'en' }, c.en), h('small', {}, c.ja)))));
+  }
+  render(head, h('section', { class: 'panel chat' }, log), foot);
+  const last = root.querySelector('.chat-log li:last-child');
+  if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
+}
+
 // ---- ルーティング ----
 function route() {
   screenId += 1;
   session = null;
   lesson = null;
+  chat = null;
   if (canSpeak) window.speechSynthesis.cancel();
   const r = location.hash || '#/';
   if (r === '#/friends') friends();
   else if (r === '#/phrases') phrases();
   else if (r === '#/draw') draw();
+  else if (r === '#/plans') plans();
+  else if (r === '#/ai') aiChat();
   else home();
 }
 window.addEventListener('hashchange', route);
