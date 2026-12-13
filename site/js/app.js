@@ -6,7 +6,7 @@ import { LANG_BY_CODE, FOCUSES, rankLanguages, speakersLabel } from './languages
 import { newCard, review, isMastered } from './srs.js';
 import { buildMenu, STEP_LABELS, dayKey, streak, estimatedCoverage } from './plan.js';
 import { load, save, emptyState } from './store.js';
-import { CHARACTERS, CHARACTER_BY_ID, KIND_LABELS, pickVoice } from './characters.js';
+import { CHARACTERS, CHARACTER_BY_ID, KIND_LABELS, pickVoice, listeningLevel, speechRate, speechPitch } from './characters.js';
 import { XP, levelInfo, addXp, todayProgress, weekStrip, drawCharacter, cheer, TICKETS_MAX } from './game.js';
 import { avatar } from './avatar.js';
 
@@ -68,8 +68,8 @@ function speakAs(ch, text, { kana, rate = 1 } = {}) {
   const picked = pickVoice(voices, ch.voices) || pickVoice(voices, [LANGS[ch.lang].speech]);
   u.lang = picked ? picked.voice.lang : ch.voices[0];
   if (picked) u.voice = picked.voice;
-  u.rate = (ch.rate || 1) * rate;
-  u.pitch = ch.pitch || 1;
+  u.rate = speechRate(ch) * rate;
+  u.pitch = speechPitch(ch);
   synth.speak(u);
 }
 const partner = () => CHARACTER_BY_ID[state.partner[state.lang]];
@@ -242,9 +242,11 @@ function friends() {
     sections.push(h('h2', { class: 'sec' }, `${label}のなかま`));
     if (code === 'en') {
       sections.push(h('p', { class: 'hint' }, '世界で英語を話す人の多くは、英語が母語ではありません。いろいろな英語に慣れておくと、本番でちゃんと聞き取れます。'));
-      for (const g of ['katakana', 'native', 'second']) {
+      sections.push(h('p', { class: 'hint' }, '訛り（教科書の英語からの離れ具合）とつながり（音の省略・速さ）が強いほど、聞き取りチャレンジです。同じ国でも地域や年代で変わります。各グループは聞き取りやすい順です。'));
+      for (const g of ['katakana', 'official', 'native', 'second']) {
         sections.push(h('h3', { class: 'sub' }, KIND_LABELS[g]));
-        sections.push(h('div', { class: 'friends' }, list.filter((c) => c.kind === g).map(friendCard)));
+        const group = list.filter((c) => c.kind === g).sort((a, b) => listeningLevel(a) - listeningLevel(b));
+        sections.push(h('div', { class: 'friends' }, group.map(friendCard)));
       }
     } else {
       sections.push(h('div', { class: 'friends' }, list.map(friendCard)));
@@ -256,6 +258,15 @@ function friends() {
     ...sections));
 }
 
+/** 年代・訛りの強さ・音のつながりを ●○ で見せる */
+function accentMeter(c) {
+  const dots = (n) => '●'.repeat(n) + '○'.repeat(3 - n);
+  return h('dl', { class: 'meter', 'aria-label': `${c.age}代、訛り${c.strength}/3、つながり${c.linking}/3` },
+    h('dt', {}, '年代'), h('dd', {}, `${c.age}代`),
+    h('dt', {}, '訛り'), h('dd', {}, dots(c.strength)),
+    h('dt', {}, 'つながり'), h('dd', {}, dots(c.linking)));
+}
+
 function friendCard(c) {
   if (!state.unlocked.includes(c.id)) {
     return h('div', { class: 'friend locked' }, avatar(c, { size: 64, locked: true }),
@@ -265,6 +276,7 @@ function friendCard(c) {
   return h('div', { class: `friend ${isPartner ? 'is-partner' : ''}` },
     avatar(c, { size: 64 }),
     h('strong', {}, c.name), h('span', { class: 'accent' }, c.accent), h('span', { class: 'city' }, c.city),
+    c.strength ? accentMeter(c) : null,
     h('p', { class: 'intro' }, c.intro),
     h('div', { class: 'row center-row' },
       playBtn(c, c.hello, {}, '▶ あいさつ'),
@@ -502,7 +514,8 @@ function speakRepeat(ch, text, n, opts = {}) {
     const picked = pickVoice(voices, ch.voices) || pickVoice(voices, [LANGS[ch.lang].speech]);
     u.lang = picked ? picked.voice.lang : ch.voices[0];
     if (picked) u.voice = picked.voice;
-    u.rate = (ch.rate || 1) * (opts.rate || 1);
+    u.rate = speechRate(ch) * (opts.rate || 1);
+    u.pitch = speechPitch(ch);
     window.speechSynthesis.speak(u);
   }
 }

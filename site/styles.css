@@ -337,3 +337,8 @@ textarea { width: 100%; font: inherit; padding: 12px; border-radius: 14px; borde
 .lang-rank .lang-body .btn, .lang-rank .lang-body .chip { justify-self: start; }
 .lang-rank .fit { margin: 0; font-size: .85rem; }
 .lang-rank .stars { font-weight: 800; white-space: nowrap; color: var(--ink); }
+
+/* なかまの 年代・訛り・つながり */
+.meter { display: grid; grid-template-columns: auto auto; gap: 0 6px; margin: 4px 0 0; font-size: .7rem; }
+.meter dt { color: var(--muted); text-align: right; }
+.meter dd { margin: 0; text-align: left; letter-spacing: 1px; color: var(--blue-dark); font-weight: 800; }
