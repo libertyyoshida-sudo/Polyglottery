@@ -12,6 +12,8 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
+import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox } from './scripts.js';
+import { NUMBER_LANGS, MAX_NUMBER, numberWords, yenWords, mathWords, fractionWords, decimalWords, percentWords, parseAmount, formatNumber } from './numbers.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
 // ---- 保存 ----
@@ -951,7 +953,13 @@ function scenesBanner() {
     h('h3', {}, 'シーン別の会話集'),
     h('div', { class: 'pack-links' }, SCENE_PACKS.map((pk) =>
       h('a', { class: 'pack-link', href: `#/scenes/${pk.id}` },
-        h('span', { 'aria-hidden': 'true' }, pk.icon), h('strong', {}, pk.title), h('small', {}, pk.role)))));
+        h('span', { 'aria-hidden': 'true' }, pk.icon), h('strong', {}, pk.title), h('small', {}, pk.role)))),
+    h('h3', {}, '文字の書き方'),
+    h('div', { class: 'pack-links' },
+      h('a', { class: 'pack-link', href: '#/letters' },
+        h('span', { 'aria-hidden': 'true' }, '✍️'), h('strong', {}, '書き順と読み方'), h('small', {}, 'ハングル・タイ文字・アラビア文字など')),
+      h('a', { class: 'pack-link', href: '#/numbers' },
+        h('span', { 'aria-hidden': 'true' }, '🔢'), h('strong', {}, '数字とお金'), h('small', {}, '値段・計算・分数・小数・％'))));
 }
 
 let sceneLangPick = null; // 会話集で選んでいる言語（保存しない）
@@ -1007,6 +1015,210 @@ function sceneScreen(pack, scene) {
 }
 
 // ---- ルーティング ----
+// ---- 文字の書き方（書き順アニメーション） ----
+const SVG_NS = 'http://www.w3.org/2000/svg';
+/** SVG の要素を作る（文字列は textContent で入れる） */
+function svgEl(tag, attrs = {}, text = null) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  if (text != null) el.textContent = text;
+  return el;
+}
+let animSeq = 0;
+/**
+ * 書き順アニメーション。筆の通り道（マスク）に沿って、端末のフォントの文字を少しずつ見せる。
+ * 書きはじめに番号を置く。終わったら文字全体を表示する。
+ */
+function strokeAnim(script, letter, slow = false) {
+  const id = `stroke-mask-${++animSeq}`;
+  const times = strokeTimeline(letter.strokes.length, slow);
+  const mask = svgEl('mask', { id, maskUnits: 'userSpaceOnUse', x: 0, y: 0, width: 100, height: 100 });
+  const brushes = svgEl('g');
+  const measure = svgEl('g', { class: 'measure' });
+  const nums = svgEl('g', { class: 'nums', 'aria-hidden': 'true' });
+  const marks = [];
+  letter.strokes.forEach((d, i) => {
+    const t = times[i];
+    const brush = svgEl('path', { d, pathLength: 1, class: 'brush' });
+    brush.style.setProperty('--delay', `${t.delay}s`);
+    brush.style.setProperty('--dur', `${t.dur}s`);
+    brushes.append(brush);
+    measure.append(svgEl('path', { d }));
+    const p = startOf(d);
+    if (p) {
+      const g = svgEl('g', { class: 'num' });
+      g.style.setProperty('--delay', `${t.delay}s`);
+      const c = svgEl('circle', { cx: p.x, cy: p.y, r: 4.5 });
+      const n = svgEl('text', { x: p.x, y: p.y }, String(i + 1));
+      g.append(c, n);
+      nums.append(g);
+      marks.push({ p, c, n });
+    }
+  });
+  mask.append(brushes);
+  const ghost = svgEl('text', { x: 50, y: 52, class: 'glyph ghost', lang: script.lang }, letter.ch);
+  const ink = svgEl('text', { x: 50, y: 52, class: 'glyph ink', lang: script.lang, mask: `url(#${id})` }, letter.ch);
+  const svg = svgEl('svg', { viewBox: '0 0 100 100', class: 'stroke-svg', role: 'img', 'aria-label': `${letter.ch}（${letter.name}）の書き順。${letter.strokes.length}画` });
+  const defs = svgEl('defs');
+  defs.append(mask);
+  svg.append(defs, svgEl('path', { d: 'M50 0 V100 M0 50 H100', class: 'grid' }), ghost, ink, measure, nums);
+  // 通り道を、実際に表示された文字の形（インクの範囲）に合わせる
+  requestAnimationFrame(() => {
+    const inkBox = glyphInkBox(letter.ch, ghost);
+    if (!inkBox || !svg.isConnected) return;
+    const f = fitBox(measure.getBBox(), inkBox);
+    brushes.setAttribute('transform', `matrix(${f.sx} 0 0 ${f.sy} ${f.tx} ${f.ty})`);
+    for (const b of brushes.children) b.style.setProperty('--w', String(16 / ((f.sx + f.sy) / 2)));
+    for (const m of marks) {
+      const x = m.p.x * f.sx + f.tx, y = m.p.y * f.sy + f.ty;
+      m.c.setAttribute('cx', String(x)); m.c.setAttribute('cy', String(y));
+      m.n.setAttribute('x', String(x)); m.n.setAttribute('y', String(y));
+    }
+  });
+  const last = times[times.length - 1];
+  const sid = screenId;
+  setTimeout(() => { if (sid === screenId) ink.removeAttribute('mask'); }, (last.delay + last.dur) * 1000 + 300);
+  return svg;
+}
+/** 文字のインクの範囲（SVG の座標）。canvas の measureText で、フォントの実際の形から測る */
+function glyphInkBox(ch, textEl) {
+  const ctx = document.createElement('canvas').getContext('2d');
+  if (!ctx) return null;
+  const cs = getComputedStyle(textEl);
+  const size = parseFloat(cs.fontSize) || 70;
+  ctx.font = `${cs.fontWeight} ${size}px ${cs.fontFamily}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  const m = ctx.measureText(ch);
+  const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight;
+  const hgt = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent;
+  if (!(w > 0) || !(hgt > 0)) return null;
+  return { x: 50 - m.actualBoundingBoxLeft, y: 52 - m.actualBoundingBoxAscent, width: w, height: hgt };
+}
+function speakLetter(script, letter) {
+  if (!canSpeak) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(letter.say);
+  const picked = pickVoice(voices, [script.speech]);
+  u.lang = picked ? picked.voice.lang : script.speech;
+  if (picked) u.voice = picked.voice;
+  u.rate = 0.8;
+  window.speechSynthesis.speak(u);
+}
+
+function lettersIndex() {
+  const card = (sc) => h('li', {}, h('a', { class: 'scene-link', href: `#/letters/${sc.id}/0` },
+    h('strong', {}, sc.name),
+    h('span', { class: 'letter-sample', lang: sc.lang }, sc.letters.slice(0, 6).map((l) => l.ch).join(' ')),
+    h('small', {}, `${sc.letters.length}文字`)));
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, '文字の書き方'),
+      h('p', { class: 'hint' }, '書き順を動きで見て、読み方と音を確かめます。形はあなたの端末のフォントで表示します。書き順と説明はモック用で未監修です。')),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'このアプリで学べる言語の文字'),
+      h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => s.inApp).map(card))),
+    h('section', { class: 'panel' },
+      h('h2', {}, '文字だけ（タイ語・アラビア語・シンハラ語）'),
+      h('p', { class: 'hint' }, 'まずは文字の形と音から。会話のレッスンは今後の候補です。'),
+      h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => !s.inApp).map(card))),
+  );
+}
+
+function letterScreen(script, index, slow = false) {
+  const letter = script.letters[index];
+  const stage = h('div', { class: 'stroke-stage' }, strokeAnim(script, letter, slow));
+  const replay = (sl) => { stage.replaceChildren(strokeAnim(script, letter, sl)); };
+  const go = (i) => { location.hash = `#/letters/${script.id}/${(i + script.letters.length) % script.letters.length}`; };
+  render(
+    h('section', { class: 'panel' },
+      h('p', { class: 'eyebrow' }, '✍️ 文字の書き方'),
+      h('h1', { class: 'title' }, script.name),
+      h('p', { class: 'hint' }, script.intro)),
+    h('section', { class: 'panel letter-card' },
+      stage,
+      h('div', { class: 'row center' },
+        btn('もう一度', () => replay(false), 'small'),
+        btn('🐢 ゆっくり', () => replay(true), 'small ghost'),
+        h('button', { type: 'button', class: 'btn small ghost', disabled: !canSpeak, onclick: () => speakLetter(script, letter) }, '🔊 音を聞く')),
+      h('dl', { class: 'letter-info' },
+        h('dt', {}, '名前'), h('dd', {}, letter.name),
+        h('dt', {}, '音'), h('dd', {}, `${letter.kana}（${letter.sound}）`),
+        h('dt', {}, '画数'), h('dd', {}, `${letter.strokes.length}画`)),
+      h('p', { class: 'tip' }, letter.note),
+      h('div', { class: 'row center' }, btn('← まえ', () => go(index - 1), 'small ghost'), btn('つぎ →', () => go(index + 1), 'small'))),
+    h('section', { class: 'panel' },
+      h('h3', {}, 'ほかの文字'),
+      h('div', { class: 'letter-grid' }, script.letters.map((l, i) =>
+        h('a', { class: 'letter-cell', href: `#/letters/${script.id}/${i}`, lang: script.lang, 'aria-current': i === index ? 'true' : false, 'aria-label': `${l.ch} ${l.name}` }, l.ch))),
+      h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る'))),
+  );
+}
+
+// ---- 数字とお金の読み方 ----
+let numLangPick = null; // 数字の画面で選んでいる言語（保存しない）
+/** その言語の標準の声で読む（なかまの声ではなく、数をはっきり聞かせる） */
+function speakText(text, lang) {
+  if (!canSpeak) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const picked = pickVoice(voices, [LANGS[lang].speech]);
+  u.lang = picked ? picked.voice.lang : LANGS[lang].speech;
+  if (picked) u.voice = picked.voice;
+  u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+function numbersScreen() {
+  const lang = numLangPick && NUMBER_LANGS.includes(numLangPick) ? numLangPick : (NUMBER_LANGS.includes(state.lang) ? state.lang : 'en');
+  const tabs = h('div', { class: 'langs', role: 'radiogroup', 'aria-label': '言語' },
+    NUMBER_LANGS.map((code) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(lang === code), class: 'seg',
+      onclick: () => { numLangPick = code; numbersScreen(); } }, LANGS[code].label)));
+  const row = (label, words) => (words ? h('li', { class: 'num-row' },
+    h('span', { class: 'num-label' }, label),
+    h('div', { class: 'num-body' }, h('p', { class: 'num-words', lang }, words), readingEl(words, lang)),
+    h('button', { type: 'button', class: 'play', 'aria-label': `${label} を聞く`, disabled: !canSpeak, onclick: () => speakText(words, lang) }, '▶')) : null);
+  const list = (items) => h('ul', { class: 'num-list' }, items);
+  // 好きな数・金額を入れて読む（入力は保存しない。数字とカンマだけ受け付ける）
+  const out = h('ul', { class: 'num-list' });
+  const msg = h('p', { class: 'hint', role: 'status' });
+  const input = h('input', { type: 'text', inputmode: 'numeric', maxlength: '7', class: 'num-input', 'aria-label': '読みたい数（0〜99,999）', placeholder: '例: 12800' });
+  const read = () => {
+    const n = parseAmount(input.value);
+    out.replaceChildren();
+    if (n == null) { msg.textContent = `0〜${formatNumber(MAX_NUMBER)} の数を入れてください。`; return; }
+    msg.textContent = '';
+    out.append(row(formatNumber(n), numberWords(n, lang)), row(`${formatNumber(n)}円`, yenWords(n, lang)));
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') read(); });
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, '数字とお金の読み方'),
+      h('p', { class: 'hint' }, '値段・時間・計算でよく使う数の言い方。▶で聞いて、まねして言ってみましょう。読み方はモック用で未監修です。'),
+      tabs),
+    h('section', { class: 'panel' },
+      h('h2', {}, '数字'),
+      list([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20, 21, 30, 45, 99, 100, 1000, 10000].map((n) => row(formatNumber(n), numberWords(n, lang))))),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'お金（値段）'),
+      list([100, 540, 1980, 3500, 10000, 12800, 19800].map((n) => row(`${formatNumber(n)}円`, yenWords(n, lang)))),
+      h('div', { class: 'row' }, input, btn('読む', read, 'small')), msg, out),
+    h('section', { class: 'panel' },
+      h('h2', {}, '計算（たし算・ひき算・かけ算・わり算）'),
+      list([[3, '+', 4], [10, '-', 3], [6, '×', 7], [20, '÷', 4], [1500, '+', 500]].map(([a, op, b]) => {
+        const m = mathWords(a, op, b, lang);
+        return m ? row(m.expr, m.words) : null;
+      }))),
+    h('section', { class: 'panel' },
+      h('h2', {}, '分数・小数・パーセント'),
+      list([
+        row('1/2', fractionWords(1, 2, lang)), row('1/3', fractionWords(1, 3, lang)), row('3/4', fractionWords(3, 4, lang)),
+        row('0.5', decimalWords('0.5', lang)), row('3.14', decimalWords('3.14', lang)),
+        row('10%', percentWords(10, lang)), row('25%', percentWords(25, lang)), row('50%', percentWords(50, lang)), row('100%', percentWords(100, lang)),
+      ])),
+  );
+}
+
 function route() {
   screenId += 1;
   session = null;
@@ -1020,6 +1232,14 @@ function route() {
   else if (r === '#/plans') plans();
   else if (r === '#/ai') aiChat();
   else if (r === '#/scenes') scenesIndex(null);
+  else if (r === '#/letters') lettersIndex();
+  else if (r === '#/numbers') numbersScreen();
+  else if (r.startsWith('#/letters/')) {
+    const [scriptId, idx] = r.slice('#/letters/'.length).split('/');
+    const found = findLetter(scriptId, idx ?? 0);
+    if (found && found.letter) letterScreen(found.script, found.index);
+    else lettersIndex();
+  }
   else if (r.startsWith('#/scenes/')) {
     const [packId, sceneId] = r.slice('#/scenes/'.length).split('/');
     const found = sceneId ? findScene(packId, sceneId) : null;

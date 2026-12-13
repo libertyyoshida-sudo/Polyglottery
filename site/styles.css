@@ -396,3 +396,37 @@ body.hide-reading .reading { display: none; }
 .pill { white-space: nowrap; }
 /* 幅のせまい画面では、上の「読み方 ON/OFF」が入るようにロゴの文字を省く */
 @media (max-width: 440px) { body:has(#reading-pill:not([hidden])) .brand-name { display: none; } }
+
+/* ---- 文字の書き方（書き順アニメーション） ---- */
+.letter-sample { display: block; font-size: 1.3rem; letter-spacing: .1em; color: var(--blue-dark); }
+.stroke-stage { display: flex; justify-content: center; }
+.stroke-svg { width: min(260px, 72vw); height: auto; aspect-ratio: 1; background: var(--panel); border: 2px solid var(--line); border-radius: 16px; }
+.stroke-svg .grid { stroke: var(--line); stroke-width: .5; stroke-dasharray: 2 2; fill: none; }
+.stroke-svg .glyph { font-size: 70px; text-anchor: middle; dominant-baseline: central; }
+.stroke-svg .ghost { fill: var(--line); }
+.stroke-svg .ink { fill: var(--ink); }
+.stroke-svg .brush { fill: none; stroke: #fff; stroke-width: var(--w, 26); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; stroke-dashoffset: 1; animation: stroke-draw var(--dur) linear var(--delay) forwards; }
+.stroke-svg .measure { fill: none; stroke: none; }
+.stroke-svg .num { opacity: 0; animation: stroke-show .2s linear var(--delay) forwards; }
+.stroke-svg .num circle { fill: var(--brand); }
+.stroke-svg .num text { fill: #fff; font-size: 6px; font-weight: 800; text-anchor: middle; dominant-baseline: central; }
+@keyframes stroke-draw { to { stroke-dashoffset: 0; } }
+@keyframes stroke-show { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .stroke-svg .brush { animation: none; stroke-dashoffset: 0; }
+  .stroke-svg .num { animation: none; opacity: 1; }
+}
+.letter-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 12px 0 4px; }
+.letter-info dt { color: var(--muted); font-weight: 700; }
+.letter-info dd { margin: 0; font-weight: 700; }
+.letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
+.letter-cell { display: flex; align-items: center; justify-content: center; height: 52px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 1.5rem; text-decoration: none; color: inherit; }
+.letter-cell[aria-current="true"] { border-color: var(--brand); background: var(--brand-soft, #fff0e6); }
+
+/* ---- 数字とお金の読み方 ---- */
+.num-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.num-row { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); }
+.num-label { font-weight: 800; font-variant-numeric: tabular-nums; }
+.num-body { min-width: 0; }
+.num-words { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.num-input { font: inherit; font-size: 1.1rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; width: 9em; background: var(--panel); color: var(--ink); }
