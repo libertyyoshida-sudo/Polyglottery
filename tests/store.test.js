@@ -49,3 +49,23 @@ test('ストレージ例外でも落ちない', () => {
   assert.deepEqual(load(broken), emptyState());
   assert.doesNotThrow(() => save(broken, emptyState()));
 });
+
+test('ゲーム要素: 不正なキャラ・言語違いのパートナー・範囲外の値は直す', () => {
+  const raw = JSON.stringify({
+    version: 1,
+    xp: -5,
+    tickets: 1e9,
+    xpByDay: { '2026-12-12': 30, bad: 3 },
+    unlocked: ['priya', 'nobody', '__proto__'],
+    partner: { en: 'lucia', es: 'diego', id: 'putri' },
+  });
+  const s = parseState(raw);
+  assert.equal(s.xp, 0);
+  assert.equal(s.tickets, 99);
+  assert.deepEqual(s.xpByDay, { '2026-12-12': 30 });
+  assert.ok(s.unlocked.includes('priya'));
+  assert.ok(!s.unlocked.includes('nobody'));
+  assert.ok(s.unlocked.includes('kanako'), '最初のなかまは常にいる');
+  assert.equal(s.partner.en, 'kanako', '言語が違うキャラはパートナーにできない');
+  assert.equal(s.partner.es, 'lucia', '未所持のキャラはパートナーにできない');
+});

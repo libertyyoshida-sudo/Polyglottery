@@ -19,6 +19,7 @@
   - GitHub Pages はHTTPヘッダーを設定できないため `frame-ancestors`（クリックジャッキング対策）は効かない。モックはログインも操作の重みもないので許容し、フェーズ2の Cloudflare Pages では `_headers` で `frame-ancestors 'none'`、HSTS、`X-Content-Type-Options` 等を付ける。
 - **DOMへの文字列挿入は `textContent` のみ。** `innerHTML`・`eval`・`document.write`・外部URLの読み込みは `scripts/check-static.mjs` がCIで拒否する。
 - **保存データは信頼できない入力として扱う。** `store.js` で型・範囲・長さを検証し、`__proto__` 等のキーも弾く（テストあり）。
+- **音声合成**: ブラウザによってはネットワーク経由の声があり、読み上げる文がブラウザの音声サービスに送られうる。端末内の声（`localService`）を優先して選び、読み上げるのは固定のサンプル文だけにする（利用者が書いたメモは読み上げない）。
 - **依存パッケージゼロ。** npm install 不要＝サプライチェーン攻撃面がない。
 - **GitHub Actions は最小権限**（`permissions: contents: read` を既定）で、外部アクションはコミットハッシュで固定。
 

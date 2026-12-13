@@ -109,6 +109,9 @@ site/
     plan.js         メニュー編成・連続日数・推定カバー率（純粋関数）
     store.js        保存と検証（信頼できない入力として扱う）
     data.js         サンプル素材（MVPでは監修済みJSONの読み込みに置換）
+    characters.js   なかま（キャラ）と声の選択 pickVoice（純粋関数）
+    game.js         XP・レベル・目標・スタンプ・くじ（純粋関数）
+    avatar.js       キャラのSVGをDOM APIで描画
 tests/              node:test による単体テスト（純粋関数を対象）
 ```
 
