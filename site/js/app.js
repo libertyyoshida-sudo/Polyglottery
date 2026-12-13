@@ -52,10 +52,15 @@ function render(...nodes) {
   updateTopbar();
   window.scrollTo(0, 0);
 }
-/** 読めない文字の言語（韓国語・中国語・ヒンディー語など）の読み方。なければ null */
+/** 読み方（英語の発音記号とカタカナ、韓国語・中国語・ヒンディー語などの読み方）。なければ null */
 const readingEl = (text, lang = state.lang, attrs = {}) => {
   const r = readingOf(text, lang);
-  return r ? h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r) : null;
+  if (!r) return null;
+  if (lang === 'en') { // 英語は「発音記号」と「カタカナ」の2行
+    const [ipa, kana] = r.split('\n');
+    return h('span', { class: 'reading two', ...attrs }, h('span', { class: 'ipa', lang: 'en-fonipa' }, ipa), h('span', { lang: 'ja' }, kana));
+  }
+  return h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r);
 };
 /** 読み方の表示・非表示（慣れたら消せる）。body のクラスで一括で切り替える */
 const applyReading = () => {
@@ -558,7 +563,7 @@ function showLesson() {
     h('p', { class: 'card-text tl', lang: state.lang }, lesson.step >= 1 ? it.linkedText : it.text),
     readingEl(it.text),
     readingToggle(),
-    p.kind === 'katakana' && it.kana ? h('p', { class: 'kana' }, it.kana) : null,
+    p.kind === 'katakana' && it.kana && !readingOf(it.text, state.lang) ? h('p', { class: 'kana' }, it.kana) : null, // 読み方があれば重ねない
     h('p', { class: 'card-ja' }, it.ja),
     it.grammar ? h('span', { class: 'school' }, `📘 学校で習った形: ${it.grammar}`) : null);
 
@@ -717,7 +722,7 @@ function srsStep() {
     const isNew = !cards[item.id];
     const sp = bubble(p, isNew ? ['New phrase! Listen first.', '新しい表現！まず聞いてみて。'] : ['Do you remember this one?', '覚えてるかな？聞いて意味を思い出そう。']);
     const tl = h('p', { class: 'card-text tl', lang: state.lang, hidden: true }, item.linkedText);
-    const kana = (p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null) || readingEl(item.text, state.lang, { hidden: true });
+    const kana = readingEl(item.text, state.lang, { hidden: true }) || (p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null);
     const ja = h('div', { class: 'card-ja', hidden: true }, h('p', {}, item.ja), item.tip ? h('p', { class: 'tip' }, `🔗 ${item.tip}`) : null);
     const more = h('div', { class: 'reveal-area', hidden: true }, voiceRow(item.text, { kana: item.kana }));
     const card = h('div', { class: 'flash' },

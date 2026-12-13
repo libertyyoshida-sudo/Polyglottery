@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hangulToKana, readingOf } from '../site/js/reading.js';
 import { PHRASES, chunksOf, buildUp } from '../site/js/phrases.js';
+import { EN_READING } from '../site/js/tl/en-reading.js';
+import { PASSAGES } from '../site/js/data.js';
 import { PINYIN } from '../site/js/tl/zh-pinyin.js';
 import { TL } from '../site/js/tl/index.js';
 import { SCENE_PACKS } from '../site/js/scenes.js';
@@ -59,7 +61,7 @@ test('中国語: すべての文にピンインがあり、漢字（と数字）
   assert.ok(PINYIN[CHARACTER_BY_ID.xiaoyu.hello], 'なかまのあいさつにも');
 });
 
-test('読み方を付けない言語は空', () => {
+test('読み方を付けない言語・表にない文は空', () => {
   assert.equal(readingOf('Hello', 'en'), '');
   assert.equal(readingOf('Hola', 'es'), '');
   assert.equal(readingOf('知らない文', 'zh'), '');
@@ -115,5 +117,28 @@ test('ヒンディー語・ベンガル語・ミャンマー語: すべての文
       assert.ok(!script[lang].test(r) && !r.includes('undefined'), `${lang}: ${text} → ${r}`);
       for (const line of buildUp(text.split(' '))) assert.ok(readingOf(line, lang), `${lang}: ${line}`);
     }
+  }
+});
+
+test('英語: 発音記号と、音のつながりを反映したカタカナの2行', () => {
+  assert.equal(readingOf('How do you say this in English?', 'en'), '/haʊɾəjə seɪ ðɪs ɪ‿ˈnɪŋɡlɪʃ/\nハウダユ セイディス イニングリッシュ？');
+  assert.equal(readingOf('in English?', 'en'), '/ɪ‿ˈnɪŋɡlɪʃ/\nイニングリッシュ？');
+  assert.equal(readingOf('I got it.', 'en'), '/aɪ ˈɡɑ‿ɾɪ(t)/\nアイ ガリッ');
+});
+
+test('英語: 99フレーズ・会話集・多読のすべてに読み方があり、かたまりの数が合う', () => {
+  for (const p of PHRASES) {
+    const e = EN_READING[p.en];
+    assert.ok(e, p.en);
+    assert.equal(p.chunks.join(' '), p.en, `チャンクと文: ${p.id}`);
+    assert.equal(e[0].split(' | ').length, p.chunks.length, `発音記号のかたまり: ${p.en}`);
+    assert.equal(e[1].split(' | ').length, p.chunks.length, `カタカナのかたまり: ${p.en}`);
+    for (const line of buildUp(p.chunks)) assert.match(readingOf(line, 'en'), /^\/.+\/\n.+$/u, line);
+  }
+  const lines = [...PASSAGES.en];
+  for (const pk of SCENE_PACKS) for (const sc of pk.scenes) for (const ph of sc.phrases) lines.push(ph.en);
+  for (const en of lines) {
+    const r = readingOf(en, 'en');
+    assert.match(r, /^\/[^|a-zA-Z]*[a-zæðŋɑɔəɚɛɪʃʊʌʒθ][^|]*\/\n[^|a-zA-Z]+$/u, `${en} → ${r}`);
   }
 });
