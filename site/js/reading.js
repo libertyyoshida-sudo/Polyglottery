@@ -60,7 +60,7 @@ function kana(c, v) {
   // w で始まる母音（ㅘ ㅝ ㅙ ㅞ ㅚ ㅟ）
   const base = v[1];
   if (!c) return { a: 'ワ', i: 'ウィ', e: 'ウェ', o: 'ウォ' }[base];
-  if (base === 'e' && (c === 'ch' || c === 'j' || c === 's')) return row[3]; // 죄송 → チェソン
+  if (base === 'e' && ['ch', 'j', 's', 'b', 'p', 'pp', 'm'].includes(c)) return row[3]; // 죄송 → チェソン、뵙겠습니다 → ペプケッスムニダ
   const u = row[2];
   return (c === 'h' ? 'フ' : u) + SMALL_W[base];
 }

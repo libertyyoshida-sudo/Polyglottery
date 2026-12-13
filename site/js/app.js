@@ -945,7 +945,7 @@ function aiChat() {
 }
 
 
-// ---- シーン別の会話集（旅行編・バイト編） ----
+// ---- シーン別の会話集（日常編・旅行編・バイト編） ----
 function scenesBanner() {
   return h('section', { class: 'panel scenes-banner' },
     h('h3', {}, 'シーン別の会話集'),
@@ -962,7 +962,7 @@ function scenesIndex(packId) {
   render(
     h('section', { class: 'panel' },
       h('h1', { class: 'title' }, 'シーン別の会話集'),
-      h('p', { class: 'hint' }, '旅行で使う言葉と、日本のお店や宿で海外のお客さんを迎える言葉。英語・韓国語・中国語で練習できます。訳はモック用で未監修です。')),
+      h('p', { class: 'hint' }, 'ふだんの会話（自己紹介・世間話・道案内）、旅行で使う言葉、日本のお店や宿で海外のお客さんを迎える言葉。英語・韓国語・中国語で練習できます。訳はモック用で未監修です。')),
     ...packs.map((pk) => h('section', { class: 'panel' },
       h('h2', {}, `${pk.icon} ${pk.title}`),
       h('p', { class: 'hint' }, pk.role),
