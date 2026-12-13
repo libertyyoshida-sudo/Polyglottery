@@ -2,7 +2,10 @@
 //  - 韓国語: ハングルをカタカナにする。文字どおりではなく、実際に聞こえる音に近づける
 //    （連音化・鼻音化・激音化・ㅎの弱化と脱落・流音化・口蓋音化・濃音）。あくまで目安
 //  - 中国語: ピンイン（声調記号つき）。文ごとに手で付けた表（tl/zh-pinyin.js）を引く
+//  - ヒンディー語・ベンガル語: カタカナ（reading-indic.js）、ミャンマー語: カタカナ（reading-my.js）
 import { PINYIN } from './tl/zh-pinyin.js';
+import { indicToKana } from './reading-indic.js';
+import { burmeseToKana } from './reading-my.js';
 
 // ---- 韓国語 → カタカナ ----
 
@@ -153,6 +156,9 @@ export function hangulToKana(text) {
 export function readingOf(text, lang) {
   if (lang === 'ko') return /[가-힣]/.test(text) ? hangulToKana(text) : '';
   if (lang === 'zh') return pinyinOf(text);
+  if (lang === 'hi') return /[\u0900-\u097F]/.test(text) ? indicToKana(text, 'hi') : '';
+  if (lang === 'bn') return /[\u0980-\u09FF]/.test(text) ? indicToKana(text, 'bn') : '';
+  if (lang === 'my') return /[\u1000-\u109F]/.test(text) ? burmeseToKana(text) : '';
   return '';
 }
 
@@ -179,4 +185,4 @@ function pinyinOf(text) {
 }
 
 /** 読み方を付ける言語 */
-export const READING_LANGS = { ko: 'カタカナ（目安）', zh: 'ピンイン' };
+export const READING_LANGS = { ko: 'カタカナ（目安）', zh: 'ピンイン', hi: 'カタカナ（目安）', bn: 'カタカナ（目安）', my: 'カタカナ（目安）' };

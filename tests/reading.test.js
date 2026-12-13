@@ -83,3 +83,37 @@ test('中国語: 練習で積み上げる途中の文にもピンインが付く
     }
   }
 });
+
+test('ヒンディー語・ベンガル語: かくれ母音を落とし、同じ子音の重なりは ッ', () => {
+  assert.equal(readingOf('नमस्ते! आप कैसे हैं?', 'hi'), 'ナマステー! アープ ケーセー ヘーン?');
+  assert.equal(readingOf('धन्यवाद।', 'hi'), 'ダンニャワード。');
+  assert.equal(readingOf('आपका मतलब क्या है?', 'hi'), 'アープカー マトラブ キャー ヘー?');
+  assert.equal(readingOf('अच्छा।', 'hi'), 'アッチャー。');
+  assert.equal(readingOf('मैं एक दफ़्तर में काम करता हूँ।', 'hi'), 'メーン エーク ダフタル メーン カーム カルター フーン。');
+  assert.equal(readingOf('কেমন আছেন?', 'bn'), 'ケモン アチェン?');
+  assert.equal(readingOf('ধন্যবাদ।', 'bn'), 'ドンノバド。');
+  assert.equal(readingOf('সমস্যা নেই।', 'bn'), 'ショモッシャ ネイ。');
+  assert.equal(readingOf('আমি বুঝতে পারছি না।', 'bn'), 'アミ ブジテ パルチ ナ。');
+  assert.equal(readingOf('একটু আস্তে বলবেন?', 'bn'), 'エクトゥ アステ ボルベン?');
+});
+
+test('ミャンマー語: 末子音・介音・語のあとの濁り', () => {
+  assert.equal(readingOf('မင်္ဂလာပါ။ နေကောင်းလား။', 'my'), 'ミンガラーバー。 ネーガウンラー。');
+  assert.equal(readingOf('ကျေးဇူးတင်ပါတယ်။', 'my'), 'チェーズーティンバーデー。');
+  assert.equal(readingOf('နားမလည်ပါဘူး။', 'my'), 'ナーマレーバーブー。');
+  assert.equal(readingOf('ကျွန်တော်လည်းပဲ။', 'my'), 'チャノーレーベー。');
+  assert.equal(readingOf('ဝတ်ကြည့်လို့ ရမလား။', 'my'), 'ワッチロ ヤマラー。');
+  assert.equal(readingOf('ဖြည်းဖြည်း ပြောပေးပါလား။', 'my'), 'ピェーピェー ピョーベーバーラー。');
+});
+
+test('ヒンディー語・ベンガル語・ミャンマー語: すべての文に読み方があり、元の文字が残らない', () => {
+  const script = { hi: /[ऀ-ॣ०-ॿ]/u, bn: /[ঀ-৿]/u, my: /[က-႟]/u };
+  for (const lang of ['hi', 'bn', 'my']) {
+    for (const text of [...Object.values(TL[lang].TEXT), ...TL[lang].PASSAGE]) {
+      const r = readingOf(text, lang);
+      assert.ok(r, `${lang}: ${text}`);
+      assert.ok(!script[lang].test(r) && !r.includes('undefined'), `${lang}: ${text} → ${r}`);
+      for (const line of buildUp(text.split(' '))) assert.ok(readingOf(line, lang), `${lang}: ${line}`);
+    }
+  }
+});

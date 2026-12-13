@@ -12,7 +12,7 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
-import { readingOf } from './reading.js';
+import { readingOf, READING_LANGS } from './reading.js';
 
 // ---- 保存 ----
 // localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
@@ -52,22 +52,24 @@ function render(...nodes) {
   updateTopbar();
   window.scrollTo(0, 0);
 }
-/** 読めない文字の言語（韓国語・中国語）の読み方。なければ null */
+/** 読めない文字の言語（韓国語・中国語・ヒンディー語など）の読み方。なければ null */
 const readingEl = (text, lang = state.lang, attrs = {}) => {
   const r = readingOf(text, lang);
   return r ? h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r) : null;
 };
 /** 読み方の表示・非表示（慣れたら消せる）。body のクラスで一括で切り替える */
-const applyReading = () => document.body.classList.toggle('hide-reading', !state.showReading);
-const readingToggle = (lang = state.lang) => (lang === 'ko' || lang === 'zh'
-  ? h('button', { type: 'button', class: 'btn small ghost reading-toggle', 'aria-pressed': String(state.showReading), onclick: (e) => {
-    state.showReading = !state.showReading;
-    persist();
-    applyReading();
-    for (const b of document.querySelectorAll('.reading-toggle')) { b.setAttribute('aria-pressed', String(state.showReading)); b.textContent = readingLabel(); }
-  } }, readingLabel())
+const applyReading = () => {
+  document.body.classList.toggle('hide-reading', !state.showReading);
+  for (const b of document.querySelectorAll('.reading-toggle, #reading-pill')) b.setAttribute('aria-pressed', String(state.showReading));
+  for (const b of document.querySelectorAll('.reading-toggle')) b.textContent = readingLabel();
+  const pl = document.getElementById('reading-pill-label');
+  if (pl) pl.textContent = state.showReading ? '読み方 ON' : '読み方 OFF';
+};
+const flipReading = () => { state.showReading = !state.showReading; persist(); applyReading(); };
+const readingToggle = (lang = state.lang) => (READING_LANGS[lang]
+  ? h('button', { type: 'button', class: 'btn small reading-toggle', 'aria-pressed': String(state.showReading), onclick: flipReading }, readingLabel())
   : null);
-const readingLabel = () => (state.showReading ? '読み方をかくす' : '読み方を表示');
+const readingLabel = () => (state.showReading ? '🔤 読み方をかくす' : '🔤 読み方を表示');
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick }, label);
 
 // ---- 声（ブラウザ内蔵の音声合成。ページからの外部通信なし） ----
@@ -1024,5 +1026,9 @@ function route() {
 window.addEventListener('hashchange', route);
 document.getElementById('nav-home').addEventListener('click', goHome);
 if (!canSpeak) document.getElementById('no-speech').hidden = false;
+// 画面の上の「読み方 ON/OFF」: 読み方のある画面でだけ出す
+const readingPill = document.getElementById('reading-pill');
+readingPill.addEventListener('click', flipReading);
+new MutationObserver(() => { readingPill.hidden = !root.querySelector('.reading'); }).observe(root, { childList: true, subtree: true });
 applyReading();
 route();

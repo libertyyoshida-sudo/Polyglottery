@@ -387,4 +387,10 @@ textarea { width: 100%; font: inherit; padding: 12px; border-radius: 14px; borde
 .reading[hidden] { display: none; }
 .card-text + .reading { font-size: .95rem; text-align: center; }
 body.hide-reading .reading { display: none; }
-.reading-toggle { justify-self: center; }
+.reading-toggle { justify-self: center; background: var(--panel); color: var(--blue-dark); border: 2px solid var(--blue); }
+.reading-pill { color: var(--blue-dark); cursor: pointer; font: inherit; font-weight: 800; font-size: .85rem; }
+.reading-pill[hidden] { display: none; }
+.reading-pill[aria-pressed="false"] { color: var(--muted, #888); border-style: dashed; }
+.pill { white-space: nowrap; }
+/* 幅のせまい画面では、上の「読み方 ON/OFF」が入るようにロゴの文字を省く */
+@media (max-width: 440px) { body:has(#reading-pill:not([hidden])) .brand-name { display: none; } }
