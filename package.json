@@ -1,0 +1,15 @@
+{
+  "name": "polyglottery",
+  "version": "0.1.0",
+  "private": true,
+  "description": "多言語習得アプリ Polyglottery の公開フロントエンド（フェーズ1: ログイン不要の静的モック）",
+  "type": "module",
+  "license": "UNLICENSED",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "check:static": "node scripts/check-static.mjs",
+    "check": "npm run check:static && npm test",
+    "serve": "python3 -m http.server 8080 --directory site"
+  }
+}

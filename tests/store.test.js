@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseState, emptyState, load, save, STORAGE_KEY } from '../site/js/store.js';
+
+test('壊れたJSON・別バージョンは初期状態', () => {
+  assert.deepEqual(parseState('{not json'), emptyState());
+  assert.deepEqual(parseState(null), emptyState());
+  assert.deepEqual(parseState(JSON.stringify({ version: 2 })), emptyState());
+});
+
+test('不正な値は捨て、正しい値は残す', () => {
+  const good = { due: 1, interval: 3, ease: 2.5, reps: 2, lapses: 0 };
+  const raw = JSON.stringify({
+    version: 1,
+    lang: 'xx',
+    cards: { en: { hello: good, '<img>': good, bad: { due: 'x' } }, es: 'nope' },
+    days: ['2026-12-12', 'DROP TABLE', 42],
+    notes: [{ day: '2026-12-12', lang: 'en', text: 'a'.repeat(5000) }, { text: 1 }],
+  });
+  const s = parseState(raw);
+  assert.equal(s.lang, 'en');
+  assert.deepEqual(Object.keys(s.cards.en), ['hello']);
+  assert.deepEqual(s.cards.es, {});
+  assert.deepEqual(s.days, ['2026-12-12']);
+  assert.equal(s.notes.length, 1);
+  assert.equal(s.notes[0].text.length, 2000);
+});
+
+test('__proto__ を含むデータで汚染されない', () => {
+  const raw = '{"version":1,"cards":{"en":{"__proto__":{"due":1,"interval":1,"ease":2,"reps":1,"lapses":0}}}}';
+  const s = parseState(raw);
+  assert.equal({}.due, undefined);
+  assert.equal(Object.keys(s.cards.en).length, 0);
+});
+
+test('save → load の往復', () => {
+  const mem = new Map();
+  const storage = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  const s = emptyState();
+  s.lang = 'id';
+  s.days.push('2026-12-12');
+  save(storage, s);
+  assert.ok(mem.has(STORAGE_KEY));
+  assert.deepEqual(load(storage), s);
+});
+
+test('ストレージ例外でも落ちない', () => {
+  const broken = { getItem: () => { throw new Error('denied'); }, setItem: () => { throw new Error('full'); } };
+  assert.deepEqual(load(broken), emptyState());
+  assert.doesNotThrow(() => save(broken, emptyState()));
+});
