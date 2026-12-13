@@ -14,6 +14,7 @@ import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
 import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox, overlapsEarlier } from './scripts.js';
 import { TIPS, BUILD, composeHangul, hangulLayout } from './letter-tips.js';
+import { WORDS, SIGNS, SIGN_KINDS, buildSteps } from './words.js';
 import { NUMBER_LANGS, MAX_NUMBER, numberWords, yenWords, mathWords, fractionWords, decimalWords, percentWords, parseAmount, formatNumber } from './numbers.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
@@ -1120,7 +1121,8 @@ function lettersIndex() {
     h('section', { class: 'panel' },
       h('h1', { class: 'title' }, '文字の書き方'),
       h('p', { class: 'hint' }, '書き順を動きで見て、読み方と音を確かめます。形はあなたの端末のフォントで表示します。書き順と説明はモック用で未監修です。'),
-      h('a', { class: 'pack-link', href: '#/letters/hangul/tips' }, '💡 ハングルの覚え方と読み方のコツ')),
+      h('a', { class: 'pack-link', href: '#/letters/hangul/tips' }, '💡 ハングルの覚え方と読み方のコツ'),
+      h('a', { class: 'pack-link', href: '#/letters/hangul/words' }, '🪧 ハングルの単語と看板を読む')),
     h('section', { class: 'panel' },
       h('h2', {}, 'このアプリで学べる言語の文字'),
       h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => s.inApp).map(card))),
@@ -1141,7 +1143,8 @@ function letterScreen(script, index, slow = false) {
       h('p', { class: 'eyebrow' }, '✍️ 文字の書き方'),
       h('h1', { class: 'title' }, script.name),
       h('p', { class: 'hint' }, script.intro),
-      TIPS[script.id] ? h('a', { class: 'pack-link', href: `#/letters/${script.id}/tips` }, `💡 ${script.name}の覚え方と読み方のコツ`) : null),
+      TIPS[script.id] ? h('a', { class: 'pack-link', href: `#/letters/${script.id}/tips` }, `💡 ${script.name}の覚え方と読み方のコツ`) : null,
+      WORDS[script.id] ? h('a', { class: 'pack-link', href: `#/letters/${script.id}/words` }, '🪧 単語の書き方と看板を読む') : null),
     h('section', { class: 'panel letter-card' },
       stage,
       h('div', { class: 'row center' },
@@ -1176,7 +1179,8 @@ function letterTipsScreen(script) {
       h('p', { class: 'eyebrow' }, '💡 覚え方と読み方のコツ'),
       h('h1', { class: 'title' }, script.name),
       h('p', { class: 'hint' }, '例の文字を押すと、端末の声で読みます。読み方のカタカナは目安です（未監修）。'),
-      h('a', { class: 'pack-link', href: `#/letters/${script.id}/0` }, '✍️ 書き順を見る')),
+      h('a', { class: 'pack-link', href: `#/letters/${script.id}/0` }, '✍️ 書き順を見る'),
+      h('a', { class: 'pack-link', href: `#/letters/${script.id}/words` }, '🪧 単語の書き方と看板を読む')),
     ...TIPS[script.id].map((t, i) => [h('section', { class: 'panel' },
       h('h2', {}, `${i + 1}. ${t.title}`),
       h('p', {}, t.text),
@@ -1185,6 +1189,54 @@ function letterTipsScreen(script) {
     i === 0 && script.id === 'hangul' ? hangulBuilder(script) : null]).flat(),
     h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る')),
   );
+}
+
+const RTL_SCRIPTS = new Set(['arabic', 'hebrew']); // 右から左へ書く文字
+/** 単語の組み立てと、看板・標識・メニューを読む練習 */
+function lettersWordsScreen(script) {
+  const words = WORDS[script.id];
+  const readOf = (x) => x.kana || readingOf(x.text, script.lang);
+  const stage = h('div', { class: 'word-stage' });
+  const show = (w) => {
+    const steps = buildSteps(w.text, script.id);
+    const list = h('ol', { class: 'word-steps', dir: RTL_SCRIPTS.has(script.id) ? 'rtl' : 'ltr', 'aria-label': `${w.text} を書く順番` }, steps.map((st, i) => {
+      const li = h('li', { class: i === steps.length - 1 ? 'word-step last' : 'word-step', lang: script.lang }, st);
+      li.style.setProperty('--delay', `${i * 0.6}s`);
+      return li;
+    }));
+    stage.replaceChildren(list,
+      h('p', { class: 'word-read' }, h('strong', { lang: script.lang }, w.text), h('span', { class: 'tip-ex-kana', lang: 'ja' }, readOf(w)), h('span', {}, `「${w.meaning}」`)),
+      h('p', { class: 'tip' }, w.note),
+      h('div', { class: 'row center' },
+        btn('もう一度', () => show(w), 'small'),
+        h('button', { type: 'button', class: 'btn small ghost', disabled: !canSpeak, onclick: () => speakIn(script, w.text) }, '🔊 音を聞く')));
+  };
+  const sign = (sg) => h('li', { class: 'sign-item' },
+    h('button', { type: 'button', class: `sign sign-${SIGN_KINDS.includes(sg.kind) ? sg.kind : 'info'}`, disabled: !canSpeak, 'aria-label': `${sg.text} を聞く`, onclick: () => speakIn(script, sg.text) },
+      h('span', { class: 'sign-text', lang: script.lang }, sg.text),
+      sg.sub ? h('span', { class: 'sign-sub', lang: script.lang }, sg.sub) : null),
+    h('span', { class: 'tip-ex-kana', lang: 'ja' }, readOf(sg)),
+    h('small', {}, sg.meaning));
+  render(
+    h('section', { class: 'panel' },
+      h('p', { class: 'eyebrow' }, '🪧 単語と看板を読む'),
+      h('h1', { class: 'title' }, script.name),
+      h('p', { class: 'hint' }, '文字を組み合わせた書き方と、街でよく見る表示の読み方。看板は練習用に作ったもので、実在のお店の表示ではありません（未監修）。'),
+      h('div', { class: 'row' },
+        h('a', { class: 'pack-link', href: `#/letters/${script.id}/0` }, '✍️ 書き順'),
+        h('a', { class: 'pack-link', href: `#/letters/${script.id}/tips` }, '💡 コツ'))),
+    h('section', { class: 'panel' },
+      h('h2', {}, '組み合わせて書く'),
+      h('p', { class: 'hint' }, script.id === 'hangul' ? '子音・母音・パッチムの順に、四角の中に組み立てていきます。' : '1文字ずつ足していくと、形がつながったり変わったりする様子がわかります。'),
+      h('div', { class: 'row word-picks' }, words.map((w) => h('button', { type: 'button', class: 'btn small ghost', lang: script.lang, onclick: () => show(w) }, w.text))),
+      stage),
+    h('section', { class: 'panel' },
+      h('h2', {}, '看板・表示を読む'),
+      h('p', { class: 'hint' }, '出口・トイレ・営業中・メニューなど、旅行や毎日の生活でよく見る表示です。押すと声で読みます。'),
+      h('ul', { class: 'sign-list' }, SIGNS[script.id].map(sign))),
+    h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る')),
+  );
+  show(words[0]);
 }
 
 /** ハングルの組み立て体験（選んだ部品は保存しない） */
@@ -1302,6 +1354,8 @@ function route() {
     const [scriptId, idx] = r.slice('#/letters/'.length).split('/');
     const tipsOf = idx === 'tips' ? findLetter(scriptId, 0) : null;
     if (tipsOf && Object.prototype.hasOwnProperty.call(TIPS, tipsOf.script.id)) { letterTipsScreen(tipsOf.script); return; }
+    const wordsOf = idx === 'words' ? findLetter(scriptId, 0) : null;
+    if (wordsOf && Object.prototype.hasOwnProperty.call(WORDS, wordsOf.script.id)) { lettersWordsScreen(wordsOf.script); return; }
     const found = findLetter(scriptId, idx ?? 0);
     if (found && found.letter) letterScreen(found.script, found.index);
     else lettersIndex();
