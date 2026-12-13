@@ -97,6 +97,11 @@ test('ヒンディー語・ベンガル語: かくれ母音を落とし、同じ
   assert.equal(readingOf('সমস্যা নেই।', 'bn'), 'ショモッシャ ネイ。');
   assert.equal(readingOf('আমি বুঝতে পারছি না।', 'bn'), 'アミ ブジテ パルチ ナ。');
   assert.equal(readingOf('একটু আস্তে বলবেন?', 'bn'), 'エクトゥ アステ ボルベン?');
+  // 動詞の過去・未来の形は語末を オ と読む。র と ল は別の音なので ッ にしない
+  assert.equal(readingOf('খুব ভালো ছিল!', 'bn'), 'クブ バロ チロ!');
+  assert.equal(readingOf('আমি এটা নেব।', 'bn'), 'アミ エタ ネボ。');
+  assert.equal(readingOf('ভালো লাগল।', 'bn'), 'バロ ラグロ。');
+  assert.equal(readingOf('আপনি কী করলেন?', 'bn'), 'アプニ キ コルレン?');
 });
 
 test('ミャンマー語: 末子音・介音・語のあとの濁り', () => {
