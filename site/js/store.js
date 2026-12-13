@@ -1,13 +1,28 @@
 // 端末内保存（localStorage）。ログイン不要モックのため、データはこの端末から外に出ない。
 // 読み込み時は形を検証し、壊れたデータや想定外の値は捨てて初期状態に戻す。
+import { CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER } from './characters.js';
 
 export const STORAGE_KEY = 'polyglottery:v1';
+const LANG_CODES = ['en', 'es', 'id'];
 
 export function emptyState() {
-  return { version: 1, lang: 'en', cards: { en: {}, es: {}, id: {} }, days: [], notes: [] };
+  return {
+    version: 1,
+    lang: 'en',
+    cards: { en: {}, es: {}, id: {} },
+    days: [],
+    notes: [],
+    xp: 0,
+    xpByDay: {},
+    tickets: 0,
+    unlocked: [...STARTER_IDS],
+    partner: { ...DEFAULT_PARTNER },
+  };
 }
 
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
+const isDay = (d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d);
+const clampInt = (v, min, max) => (isNum(v) ? Math.min(max, Math.max(min, Math.floor(v))) : min);
 
 function validCard(c) {
   return c && isNum(c.due) && isNum(c.interval) && isNum(c.ease) && isNum(c.reps) && isNum(c.lapses);
@@ -23,22 +38,36 @@ export function parseState(raw) {
     return base;
   }
   if (!data || data.version !== 1) return base;
-  if (['en', 'es', 'id'].includes(data.lang)) base.lang = data.lang;
-  for (const lang of ['en', 'es', 'id']) {
+  if (LANG_CODES.includes(data.lang)) base.lang = data.lang;
+  for (const lang of LANG_CODES) {
     const src = data.cards && data.cards[lang];
     if (!src || typeof src !== 'object') continue;
     for (const [id, c] of Object.entries(src)) {
       if (/^[a-z0-9-]{1,40}$/.test(id) && validCard(c)) base.cards[lang][id] = c;
     }
   }
-  if (Array.isArray(data.days)) {
-    base.days = data.days.filter((d) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-400);
-  }
+  if (Array.isArray(data.days)) base.days = data.days.filter(isDay).slice(-400);
   if (Array.isArray(data.notes)) {
     base.notes = data.notes
       .filter((n) => n && typeof n.text === 'string' && typeof n.day === 'string')
       .map((n) => ({ day: n.day.slice(0, 10), lang: String(n.lang).slice(0, 2), text: n.text.slice(0, 2000) }))
       .slice(-50);
+  }
+  base.xp = clampInt(data.xp, 0, 10_000_000);
+  if (data.xpByDay && typeof data.xpByDay === 'object') {
+    for (const [d, v] of Object.entries(data.xpByDay)) if (isDay(d) && isNum(v)) base.xpByDay[d] = clampInt(v, 0, 100_000);
+  }
+  base.tickets = clampInt(data.tickets, 0, 99);
+  if (Array.isArray(data.unlocked)) {
+    const ids = data.unlocked.filter((id) => typeof id === 'string' && Object.hasOwn(CHARACTER_BY_ID, id));
+    base.unlocked = [...new Set([...STARTER_IDS, ...ids])];
+  }
+  if (data.partner && typeof data.partner === 'object') {
+    for (const lang of LANG_CODES) {
+      const id = data.partner[lang];
+      const c = typeof id === 'string' && Object.hasOwn(CHARACTER_BY_ID, id) ? CHARACTER_BY_ID[id] : null;
+      if (c && c.lang === lang && base.unlocked.includes(id)) base.partner[lang] = id;
+    }
   }
   return base;
 }

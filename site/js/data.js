@@ -36,11 +36,39 @@ const ROWS = [
   ['think-so', 'そう思います。', 'I think so.', 'Creo que sí.', 'Saya rasa begitu.'],
 ];
 
-/** @returns {{ id: string, ja: string, text: string }[]} */
+// 英語のカタカナ読み（カタカナ英語キャラ用の「はじめの一歩」。正しい発音への橋渡しとして使う）
+export const EN_KANA = {
+  'hello': 'ハロー！',
+  'thanks': 'サンキュー。',
+  'excuse': 'エクスキューズ・ミー。',
+  'yes': 'イエス。',
+  'no': 'ノー。',
+  'how-much': 'ハウ・マッチ・イズ・イット？',
+  'where-station': 'ウェア・イズ・ザ・ステーション？',
+  'dont-understand': 'アイ・ドント・アンダースタンド。',
+  'say-again': 'クッジュー・セイ・ザット・アゲイン？',
+  'want-water': 'アイド・ライク・サム・ウォーター。',
+  'eat': 'アイ・イート・ライス。',
+  'go-work': 'アイ・ゴー・トゥ・ワーク。',
+  'hot-today': 'イッツ・ホット・トゥデイ。',
+  'see-tomorrow': 'シー・ユー・トゥモロー。',
+  'good': 'ディス・イズ・グッド。',
+  'like-coffee': 'アイ・ライク・コーヒー。',
+  'can-sit': 'キャナイ・シット・ヒア？',
+  'my-name': 'マイ・ネーム・イズ・ケン。',
+  'from-japan': 'アイム・フロム・ジャパン。',
+  'delicious': 'イッツ・デリシャス！',
+  'help-me': 'キャン・ユー・ヘルプ・ミー？',
+  'restroom': 'ウェア・イズ・ザ・レストルーム？',
+  'numbers': 'ワン、ツー、スリー。',
+  'think-so': 'アイ・シンク・ソー。',
+};
+
+/** @returns {{ id: string, ja: string, text: string, kana?: string }[]} */
 export function itemsFor(lang) {
   const col = { en: 2, es: 3, id: 4 }[lang];
   if (!col) throw new Error(`unsupported lang: ${lang}`);
-  return ROWS.map((r) => ({ id: r[0], ja: r[1], text: r[col] }));
+  return ROWS.map((r) => ({ id: r[0], ja: r[1], text: r[col], ...(lang === 'en' ? { kana: EN_KANA[r[0]] } : {}) }));
 }
 
 export const ITEM_COUNT = ROWS.length;
@@ -51,6 +79,7 @@ export const PASSAGES = {
   en: ['Hello!', 'My name is Ken.', "I'm from Japan.", 'Today I go to a café.', 'I like coffee.', "It's delicious!"],
   es: ['¡Hola!', 'Me llamo Ken.', 'Soy de Japón.', 'Hoy voy a un café.', 'Me gusta el café.', '¡Está rico!'],
   id: ['Halo!', 'Nama saya Ken.', 'Saya dari Jepang.', 'Hari ini saya pergi ke kafe.', 'Saya suka kopi.', 'Enak sekali!'],
+  enKana: ['ハロー！', 'マイ・ネーム・イズ・ケン。', 'アイム・フロム・ジャパン。', 'トゥデイ・アイ・ゴー・トゥ・ア・カフェ。', 'アイ・ライク・コーヒー。', 'イッツ・デリシャス！'],
 };
 
 // 差し替えで使い回すフレーズの「型」
