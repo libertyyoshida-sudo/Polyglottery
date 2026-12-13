@@ -248,7 +248,10 @@ function friendCard(c) {
 }
 
 // ---- くじ ----
-const goHome = () => { if (location.hash && location.hash !== '#/') location.hash = '#/'; else home(); };
+// ホームへ戻る。どちらの経路でも route() を通し、練習中の状態と保留中のタイマー処理を無効にする
+const goHome = () => { if (location.hash && location.hash !== '#/') location.hash = '#/'; else route(); };
+// 画面遷移のたびに増える番号。遅れて動くタイマー処理が、遷移後の画面を書き換えないようにする
+let screenId = 0;
 
 function draw() {
   if (state.tickets <= 0) {
@@ -263,8 +266,13 @@ function draw() {
     h('span', { class: 'ticket-face' }, 'POLYGLOTTERY'), h('span', { class: 'ticket-sub' }, 'タップして引く'));
   ticket.addEventListener('click', () => {
     ticket.disabled = true;
+    // くじは押した瞬間に1枚使う（連打・画面移動で二重に引けないように）
+    state.tickets -= 1;
+    persist();
+    updateTopbar();
     ticket.classList.add('shake');
-    setTimeout(reveal, 900);
+    const id = screenId;
+    setTimeout(() => drawResult(id === screenId), 900);
   }, { once: true });
   render(h('section', { class: 'panel center' },
     h('h1', { class: 'title' }, 'なかまくじ'),
@@ -272,11 +280,12 @@ function draw() {
     ticket));
 }
 
-function reveal() {
-  state.tickets -= 1;
+/** くじの結果を保存し、まだくじ画面にいれば表示する（移動済みなら保存だけ） */
+function drawResult(visible) {
   const id = drawCharacter(CHARACTERS.map((c) => c.id), state.unlocked, rng);
   if (!id) {
     gain(50);
+    if (!visible) return;
     render(h('section', { class: 'panel center' }, confetti(),
       h('h2', {}, '全員と出会っています！'), h('p', {}, 'ボーナス +50 XP'),
       btn('ホームへ', goHome, 'big')));
@@ -284,6 +293,7 @@ function reveal() {
   }
   state.unlocked.push(id);
   persist();
+  if (!visible) return;
   const c = CHARACTER_BY_ID[id];
   render(h('section', { class: 'panel center reveal' }, confetti(),
     h('p', { class: 'eyebrow' }, 'NEW なかま！'),
@@ -335,7 +345,7 @@ function sessionFrame(...body) {
   const { steps, index } = session;
   const bar = h('div', { class: 'progress', role: 'progressbar', 'aria-label': '進行状況', 'aria-valuemin': 0, 'aria-valuemax': steps.length, 'aria-valuenow': index },
     steps.map((s, i) => h('span', { class: i < index ? 'done' : i === index ? 'now' : '' })));
-  const close = h('button', { type: 'button', class: 'close', 'aria-label': '練習をやめる', onclick: () => { session = null; home(); } }, '✕');
+  const close = h('button', { type: 'button', class: 'close', 'aria-label': '練習をやめる', onclick: goHome }, '✕');
   return [h('div', { class: 'session-top' }, close, bar, h('span', { class: 'step-name' }, STEP_LABELS[steps[index].kind])), ...body];
 }
 
@@ -354,9 +364,10 @@ function srsStep() {
   const queue = pickDue(items.map((i) => i.id), cards, Date.now());
   const p = partner();
   let pos = 0;
+  const mine = session;
 
   const showCard = () => {
-    if (!session) return;
+    if (session !== mine) return; // 練習をやめた・別の練習を始めた後の遅延呼び出しは無視
     if (pos >= queue.length) {
       const b = bubble(p, queue.length ? `${queue.length}枚クリア！次に進もう。` : '今日の復習はもう終わってるよ！次に進もう。', { mood: 'wow' });
       render(...sessionFrame(h('section', { class: 'panel center' }, b.node, btn('つづける', nextStep, 'big'))));
@@ -492,6 +503,7 @@ function finish() {
 
 // ---- ルーティング ----
 function route() {
+  screenId += 1;
   session = null;
   if (canSpeak) window.speechSynthesis.cancel();
   const r = location.hash || '#/';
