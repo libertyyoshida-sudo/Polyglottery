@@ -14,14 +14,15 @@ test('文字の種類: ハングル・デーヴァナーガリー・ベンガル
 });
 
 test('どの文字にも 名前・音・読み・ひとこと・書き順（正しい形の path）がある', () => {
-  const PATH = /^M\s*-?[\d.]+\s+-?[\d.]+(\s*[MLHVQA]\s*(-?[\d.]+[\s,]*)+)*$/;
+  // 使ってよい命令（絶対座標の M L H V Q A）と数だけ。字句に分けて確かめる（正規表現の入れ子の繰り返しを避ける）
+  const tokensOk = (d) => /^M/.test(d) && d.split(/[\s,]+/).filter(Boolean).every((t) => /^[MLHVQA]?-?\d+(\.\d+)?$/.test(t));
   for (const s of SCRIPTS) {
     for (const l of s.letters) {
       const where = `${s.id} ${l.ch}`;
       assert.ok(l.name && l.sound && l.kana && l.note && l.say, where);
       assert.ok(l.strokes.length >= 1 && l.strokes.length <= 6, where);
       for (const d of l.strokes) {
-        assert.match(d, PATH, `${where}: ${d}`);
+        assert.ok(tokensOk(d), `${where}: ${d}`);
         const p = startOf(d);
         assert.ok(p && p.x >= 0 && p.x <= 100 && p.y >= 0 && p.y <= 100, `${where}: 書きはじめがマスの中`);
       }
