@@ -13,6 +13,7 @@ import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
 import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox } from './scripts.js';
+import { NUMBER_LANGS, MAX_NUMBER, numberWords, yenWords, mathWords, fractionWords, decimalWords, percentWords, parseAmount, formatNumber } from './numbers.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
 // ---- 保存 ----
@@ -956,7 +957,9 @@ function scenesBanner() {
     h('h3', {}, '文字の書き方'),
     h('div', { class: 'pack-links' },
       h('a', { class: 'pack-link', href: '#/letters' },
-        h('span', { 'aria-hidden': 'true' }, '✍️'), h('strong', {}, '書き順と読み方'), h('small', {}, 'ハングル・タイ文字・アラビア文字など'))));
+        h('span', { 'aria-hidden': 'true' }, '✍️'), h('strong', {}, '書き順と読み方'), h('small', {}, 'ハングル・タイ文字・アラビア文字など')),
+      h('a', { class: 'pack-link', href: '#/numbers' },
+        h('span', { 'aria-hidden': 'true' }, '🔢'), h('strong', {}, '数字とお金'), h('small', {}, '値段・計算・分数・小数・％'))));
 }
 
 let sceneLangPick = null; // 会話集で選んでいる言語（保存しない）
@@ -1152,6 +1155,70 @@ function letterScreen(script, index, slow = false) {
   );
 }
 
+// ---- 数字とお金の読み方 ----
+let numLangPick = null; // 数字の画面で選んでいる言語（保存しない）
+/** その言語の標準の声で読む（なかまの声ではなく、数をはっきり聞かせる） */
+function speakText(text, lang) {
+  if (!canSpeak) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  const picked = pickVoice(voices, [LANGS[lang].speech]);
+  u.lang = picked ? picked.voice.lang : LANGS[lang].speech;
+  if (picked) u.voice = picked.voice;
+  u.rate = 0.85;
+  window.speechSynthesis.speak(u);
+}
+
+function numbersScreen() {
+  const lang = numLangPick && NUMBER_LANGS.includes(numLangPick) ? numLangPick : (NUMBER_LANGS.includes(state.lang) ? state.lang : 'en');
+  const tabs = h('div', { class: 'langs', role: 'radiogroup', 'aria-label': '言語' },
+    NUMBER_LANGS.map((code) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(lang === code), class: 'seg',
+      onclick: () => { numLangPick = code; numbersScreen(); } }, LANGS[code].label)));
+  const row = (label, words) => (words ? h('li', { class: 'num-row' },
+    h('span', { class: 'num-label' }, label),
+    h('div', { class: 'num-body' }, h('p', { class: 'num-words', lang }, words), readingEl(words, lang)),
+    h('button', { type: 'button', class: 'play', 'aria-label': `${label} を聞く`, disabled: !canSpeak, onclick: () => speakText(words, lang) }, '▶')) : null);
+  const list = (items) => h('ul', { class: 'num-list' }, items);
+  // 好きな数・金額を入れて読む（入力は保存しない。数字とカンマだけ受け付ける）
+  const out = h('ul', { class: 'num-list' });
+  const msg = h('p', { class: 'hint', role: 'status' });
+  const input = h('input', { type: 'text', inputmode: 'numeric', maxlength: '7', class: 'num-input', 'aria-label': '読みたい数（0〜99,999）', placeholder: '例: 12800' });
+  const read = () => {
+    const n = parseAmount(input.value);
+    out.replaceChildren();
+    if (n == null) { msg.textContent = `0〜${formatNumber(MAX_NUMBER)} の数を入れてください。`; return; }
+    msg.textContent = '';
+    out.append(row(formatNumber(n), numberWords(n, lang)), row(`${formatNumber(n)}円`, yenWords(n, lang)));
+  };
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') read(); });
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, '数字とお金の読み方'),
+      h('p', { class: 'hint' }, '値段・時間・計算でよく使う数の言い方。▶で聞いて、まねして言ってみましょう。読み方はモック用で未監修です。'),
+      tabs),
+    h('section', { class: 'panel' },
+      h('h2', {}, '数字'),
+      list([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 20, 21, 30, 45, 99, 100, 1000, 10000].map((n) => row(formatNumber(n), numberWords(n, lang))))),
+    h('section', { class: 'panel' },
+      h('h2', {}, 'お金（値段）'),
+      list([100, 540, 1980, 3500, 10000, 12800, 19800].map((n) => row(`${formatNumber(n)}円`, yenWords(n, lang)))),
+      h('div', { class: 'row' }, input, btn('読む', read, 'small')), msg, out),
+    h('section', { class: 'panel' },
+      h('h2', {}, '計算（たし算・ひき算・かけ算・わり算）'),
+      list([[3, '+', 4], [10, '-', 3], [6, '×', 7], [20, '÷', 4], [1500, '+', 500]].map(([a, op, b]) => {
+        const m = mathWords(a, op, b, lang);
+        return m ? row(m.expr, m.words) : null;
+      }))),
+    h('section', { class: 'panel' },
+      h('h2', {}, '分数・小数・パーセント'),
+      list([
+        row('1/2', fractionWords(1, 2, lang)), row('1/3', fractionWords(1, 3, lang)), row('3/4', fractionWords(3, 4, lang)),
+        row('0.5', decimalWords('0.5', lang)), row('3.14', decimalWords('3.14', lang)),
+        row('10%', percentWords(10, lang)), row('25%', percentWords(25, lang)), row('50%', percentWords(50, lang)), row('100%', percentWords(100, lang)),
+      ])),
+  );
+}
+
 function route() {
   screenId += 1;
   session = null;
@@ -1166,6 +1233,7 @@ function route() {
   else if (r === '#/ai') aiChat();
   else if (r === '#/scenes') scenesIndex(null);
   else if (r === '#/letters') lettersIndex();
+  else if (r === '#/numbers') numbersScreen();
   else if (r.startsWith('#/letters/')) {
     const [scriptId, idx] = r.slice('#/letters/'.length).split('/');
     const found = findLetter(scriptId, idx ?? 0);

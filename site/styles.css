@@ -422,3 +422,11 @@ body.hide-reading .reading { display: none; }
 .letter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 8px; }
 .letter-cell { display: flex; align-items: center; justify-content: center; height: 52px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); font-size: 1.5rem; text-decoration: none; color: inherit; }
 .letter-cell[aria-current="true"] { border-color: var(--brand); background: var(--brand-soft, #fff0e6); }
+
+/* ---- 数字とお金の読み方 ---- */
+.num-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.num-row { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); }
+.num-label { font-weight: 800; font-variant-numeric: tabular-nums; }
+.num-body { min-width: 0; }
+.num-words { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.num-input { font: inherit; font-size: 1.1rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; width: 9em; background: var(--panel); color: var(--ink); }

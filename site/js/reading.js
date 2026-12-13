@@ -184,6 +184,18 @@ function englishOf(text) {
   return '';
 }
 
+const NUM_PY = { 零: 'líng', 一: 'yī', 二: 'èr', 两: 'liǎng', 三: 'sān', 四: 'sì', 五: 'wǔ', 六: 'liù', 七: 'qī', 八: 'bā', 九: 'jiǔ', 十: 'shí', 百: 'bǎi', 千: 'qiān', 万: 'wàn',
+  点: 'diǎn', 分: 'fēn', 之: 'zhī', 加: 'jiā', 减: 'jiǎn', 乘: 'chéng', 以: 'yǐ', 除: 'chú', 等: 'děng', 于: 'yú', 日: 'rì', 元: 'yuán' };
+/** 数・計算の中国語（numbers.js が作る文）のピンイン。一 は 百・千 の前で yì、万 の前で yí */
+function numberPinyin(t) {
+  const chars = [...t];
+  return chars.map((c, i) => {
+    if (c === '一' && (chars[i + 1] === '百' || chars[i + 1] === '千')) return 'yì';
+    if (c === '一' && chars[i + 1] === '万') return 'yí';
+    return NUM_PY[c];
+  }).join(' ');
+}
+
 const ZH_CLAUSE = /(?<=[，。？！、])/;
 const PY_CLAUSE = /(?<=[,.?!])\s+/;
 
@@ -194,6 +206,7 @@ const PY_CLAUSE = /(?<=[,.?!])\s+/;
 function pinyinOf(text) {
   const t = text.replace(/\s+/g, '');
   if (PINYIN[t]) return PINYIN[t];
+  if (/^[零一二两三四五六七八九十百千万点分之加减乘以除等于日元]+$/u.test(t)) return numberPinyin(t);
   const n = t.split(ZH_CLAUSE).filter(Boolean).length;
   for (const [k, v] of Object.entries(PINYIN)) {
     if (!k.endsWith(t)) continue;
