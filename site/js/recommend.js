@@ -2,6 +2,7 @@
 // 学校英語で身についた読み書き・文法の力を土台にして、「音」と「会話のキャッチボール」を足していく。
 import { PHRASES, PHRASE_BY_ID, STAGES } from './phrases.js';
 import { isMastered } from './srs.js';
+import { rankLanguages, LANG_BY_CODE } from './languages.js';
 
 /** 学習者タイプ。かんたん診断の答えから決める */
 export const PROFILES = {
@@ -97,19 +98,25 @@ export function langProgress(states) {
   return { learned: l, mastered: m, total: PHRASES.length };
 }
 
-// 言語を広げる順番（企画書: 英語で土台 → 発音が日本語に近いインドネシア語 → スペイン語）
-const ORDER = ['en', 'id', 'es'];
+// 言語を広げる順番: 英語で土台を作り、そのあとは languages.js の点数順（観点はユーザーが選べる）
 const NEXT_AT = 60; // 99のうち60（ステージ1〜3にあたる量）を覚えたら次の言語へ
+
+/** 英語を先頭にした、学ぶ順番 */
+export function languageOrder(focus = 'balance') {
+  return ['en', ...rankLanguages(focus).map((r) => r.code)];
+}
 
 /**
  * どの言語をどの役割で練習するか。
  * @param {Record<string, Record<string, any>>} cardsByLang
+ * @param {string} [focus] 順番の観点（FOCUSES のキー）
  * @returns {{ lang: string, role: 'main'|'keep'|'next', reason: string }[]}
  */
-export function recommendLanguages(cardsByLang) {
+export function recommendLanguages(cardsByLang, focus = 'balance') {
+  const order = languageOrder(focus);
   const out = [];
-  for (let i = 0; i < ORDER.length; i++) {
-    const lang = ORDER[i];
+  for (let i = 0; i < order.length; i++) {
+    const lang = order[i];
     const { learned: n } = langProgress(cardsByLang[lang] || {});
     if (n < NEXT_AT) {
       out.push({
@@ -117,10 +124,10 @@ export function recommendLanguages(cardsByLang) {
         role: 'main',
         reason: i === 0
           ? '学校で習った単語と文法がそのまま使えるので、まず英語で「会話の型」を作ります。'
-          : `${ORDER[i - 1] === 'en' ? '英語' : '前の言語'}で覚えた99の「言いたいこと」を、そのまま入れ替えて覚えます。`,
+          : `英語で覚えた99の「言いたいこと」を、そのまま入れ替えて覚えます。${LANG_BY_CODE[lang].jaWhy}`,
       });
-      const next = ORDER[i + 1];
-      if (next) out.push({ lang: next, role: 'next', reason: `メイン言語で${NEXT_AT}フレーズ覚えたら始めます（あと${NEXT_AT - n}）。` });
+      const next = order[i + 1];
+      if (next) out.push({ lang: next, role: 'next', reason: `メイン言語で${NEXT_AT}フレーズ覚えたら始めます（あと${NEXT_AT - n}）。${LANG_BY_CODE[next].enWhy}` });
       break;
     }
     out.push({ lang, role: 'keep', reason: '1日5分の復習で維持します。' });

@@ -135,7 +135,7 @@ h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; }
 .hero { display: grid; gap: 14px; background: linear-gradient(160deg, color-mix(in srgb, var(--brand) 14%, var(--panel)), var(--panel) 60%); }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .hero-meta .link { margin-left: auto; }
-.langs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(86px, 1fr)); gap: 4px; padding: 4px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .seg { font: inherit; font-weight: 800; font-size: .8rem; white-space: nowrap; cursor: pointer; border: 0; border-radius: 10px; padding: 8px 4px; background: transparent; color: var(--muted); min-height: 40px; }
 .seg[aria-checked="true"] { background: var(--panel); color: var(--ink); box-shadow: 0 2px 0 var(--line); }
 
@@ -325,3 +325,15 @@ textarea { width: 100%; font: inherit; padding: 12px; border-radius: 14px; borde
 .said { text-align: center; font-weight: 800; font-size: 1.1rem; margin: 0; }
 .big-ja { font-size: 1.3rem; color: var(--ink); }
 .flash .card-ja p { margin: 0; }
+
+/* 言語をふやす・順番のおすすめ */
+.seg-add { display: grid; place-items: center; text-decoration: none; color: var(--brand); border: 2px dashed var(--line); }
+.langs.focus { margin: 8px 0 4px; }
+.lang-rank { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.lang-rank li { display: grid; grid-template-columns: 32px 1fr; gap: 10px; padding: 10px 12px; border: 2px solid var(--line); border-radius: 14px; }
+.lang-rank li.current { border-color: var(--brand); }
+.lang-rank .rank { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 900; }
+.lang-rank .lang-body { display: grid; gap: 4px; min-width: 0; }
+.lang-rank .lang-body .btn, .lang-rank .lang-body .chip { justify-self: start; }
+.lang-rank .fit { margin: 0; font-size: .85rem; }
+.lang-rank .stars { font-weight: 800; white-space: nowrap; color: var(--ink); }

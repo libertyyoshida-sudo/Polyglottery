@@ -8,6 +8,8 @@
 //
 // 行の形: [id, ステージ, 日本語, 英語, チャンク('|'区切り), 実際の音（カタカナ目安）, 音のコツ, 学校で習った文法, 答えの組, スペイン語, インドネシア語]
 
+import { TL } from './tl/index.js';
+
 export const STAGES = [
   { n: 1, title: 'あいさつ・あいづち・困ったとき', goal: '会話を始めて、止まらずに続ける' },
   { n: 2, title: '基本動詞で自分のことを言う', goal: 'be・like・have・want・go・can で自己紹介' },
@@ -148,7 +150,10 @@ export const ASKED_BY = (() => {
 
 /** 言語ごとの文。英語以外は意味IDを共有した訳（チャンク・音のメモは英語のみ） */
 export function textOf(p, lang) {
-  return lang === 'en' ? p.en : lang === 'es' ? p.es : p.id_;
+  if (lang === 'en') return p.en;
+  if (lang === 'es') return p.es;
+  if (lang === 'id') return p.id_;
+  return (TL[lang] && TL[lang].TEXT[p.id]) || p.en;
 }
 
 /**
@@ -161,10 +166,15 @@ export function buildUp(chunks) {
   return out;
 }
 
-/** 英語以外は単語を2つずつ後ろからまとめて、積み上げ用のかたまりにする */
+/**
+ * 英語以外は単語を2つずつ後ろからまとめて、積み上げ用のかたまりにする。
+ * 中国語のように単語の間にスペースがない言語は、読点・句点のあとで区切る。
+ */
 export function chunksOf(p, lang) {
   if (lang === 'en') return p.chunks;
-  const words = textOf(p, lang).split(' ');
+  const text = textOf(p, lang);
+  if (!text.includes(' ')) return text.split(/(?<=[，。？！、])/).filter(Boolean);
+  const words = text.split(' ');
   const out = [];
   for (let end = words.length; end > 0; end -= 2) out.unshift(words.slice(Math.max(0, end - 2), end).join(' '));
   return out;

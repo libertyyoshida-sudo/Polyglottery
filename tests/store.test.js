@@ -74,3 +74,14 @@ test('診断結果は決まった値だけ受け付ける', () => {
   assert.equal(parseState(JSON.stringify({ version: 1, profile: 'school' })).profile, 'school');
   assert.equal(parseState(JSON.stringify({ version: 1, profile: '<script>' })).profile, null);
 });
+
+test('言語の順番の観点は決まった値だけ受け付け、新しい言語のカードも読み込む', () => {
+  const card = { due: 1, interval: 1, ease: 2.5, reps: 1, lapses: 0 };
+  const s = parseState(JSON.stringify({ version: 1, lang: 'ko', langFocus: 'japanese', cards: { ko: { hello: card } } }));
+  assert.equal(s.lang, 'ko');
+  assert.equal(s.langFocus, 'japanese');
+  assert.deepEqual(s.cards.ko.hello, card);
+  assert.ok(s.cards.my && s.partner.my === 'thiri');
+  assert.equal(parseState(JSON.stringify({ version: 1, langFocus: '__proto__', lang: 'xx' })).langFocus, 'balance');
+  assert.equal(parseState(JSON.stringify({ version: 1, lang: 'xx' })).lang, 'en');
+});
