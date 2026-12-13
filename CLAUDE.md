@@ -17,11 +17,13 @@
 - `npm run check` — 静的セキュリティ検査＋全テスト（1秒未満）。終了前に Stop フックが自動実行する
 - `node --test tests/<name>.test.js` — 失敗したテストだけ再実行
 - `npm run serve` — http://localhost:8080 でモックを確認（Python 3）
+- `npm run build` — 公開用の `dist/` を作る（版番号つき。CIが実行するので通常は不要）
+- `node scripts/gen-portraits.mjs` — なかまの顔SVGを再生成（`site/img/chars/` は手で編集しない）
 
 ## 構成
 
 - `site/` — GitHub Pages で配信する静的ファイル（ビルドなし・依存ゼロ）
-  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/data.js` サンプル素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
+  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
   - インラインstyle属性はCSPで弾かれる。動的な値は `el.style.setProperty('--x', …)` でCSS変数に渡す
 - `tests/` — `node:test` の単体テスト（純粋関数が対象）
 - `scripts/check-static.mjs` — 禁止APIと秘密情報の検出

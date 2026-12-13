@@ -55,14 +55,23 @@ export function drawCharacter(allIds, unlocked, rng) {
   return pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
 }
 
+// 励ましは易しい英語＋日本語訳。誰が言っても自然な言い回しだけを使う
 const CHEERS = {
-  again: ['だいじょうぶ、もう一回いこう！', '間違えた数だけ覚えるよ。', 'ここで出会えてよかった！'],
-  hard: ['粘ったね！', 'あと少しで自分のものに。', 'その感じでOK！'],
-  good: ['いいね！', 'ナイス！', 'その調子！', '通じる通じる！'],
-  easy: ['完ぺき！', 'もう余裕だね！', 'すごい、ネイティブっぽい！'],
+  again: [['No worries! Try again.', 'だいじょうぶ、もう一回！'], ['Mistakes help you learn.', '間違いは学びのもと。'], ["You're getting closer!", '近づいてるよ！']],
+  hard: [['Nice try!', 'いい挑戦！'], ['Almost there!', 'あと少し！'], ['Keep going!', 'その調子で続けよう！']],
+  good: [['Great job!', 'よくできたね！'], ['Nice!', 'いいね！'], ['You got it!', 'わかったね！'], ['Well done!', 'お見事！']],
+  easy: [['Perfect!', '完ぺき！'], ['Too easy for you!', '余裕だね！'], ['Amazing!', 'すごい！']],
+  done: [['You did it!', 'やりきったね！'], ['See you tomorrow!', 'また明日ね！'], ["I'm proud of you!", 'えらい！']],
 };
 
-export function cheer(rating, rng) {
+const pick = (list, rng) => list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
+
+/**
+ * キャラの励まし [英語, 日本語]。うまくいったときは3回に1回、キャラの決めぜりふ。
+ * @param {{ catchphrase?: [string, string] }} ch @param {string} rating @param {() => number} rng
+ */
+export function cheer(ch, rating, rng) {
   const list = CHEERS[rating] || CHEERS.good;
-  return list[Math.min(list.length - 1, Math.floor(rng() * list.length))];
+  if ((rating === 'good' || rating === 'easy' || rating === 'done') && ch && ch.catchphrase && rng() < 1 / 3) return ch.catchphrase;
+  return pick(list, rng);
 }

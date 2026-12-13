@@ -69,3 +69,8 @@ test('ゲーム要素: 不正なキャラ・言語違いのパートナー・範
   assert.equal(s.partner.en, 'kanako', '言語が違うキャラはパートナーにできない');
   assert.equal(s.partner.es, 'lucia', '未所持のキャラはパートナーにできない');
 });
+
+test('診断結果は決まった値だけ受け付ける', () => {
+  assert.equal(parseState(JSON.stringify({ version: 1, profile: 'school' })).profile, 'school');
+  assert.equal(parseState(JSON.stringify({ version: 1, profile: '<script>' })).profile, null);
+});

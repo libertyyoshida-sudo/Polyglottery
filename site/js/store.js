@@ -17,6 +17,7 @@ export function emptyState() {
     tickets: 0,
     unlocked: [...STARTER_IDS],
     partner: { ...DEFAULT_PARTNER },
+    profile: null, // かんたん診断の結果（'school' | 'fresh' | 'talker'）
   };
 }
 
@@ -69,6 +70,7 @@ export function parseState(raw) {
       if (c && c.lang === lang && base.unlocked.includes(id)) base.partner[lang] = id;
     }
   }
+  if (['school', 'fresh', 'talker'].includes(data.profile)) base.profile = data.profile;
   return base;
 }
 
