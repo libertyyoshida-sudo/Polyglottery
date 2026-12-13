@@ -12,6 +12,7 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
+import { readingOf } from './reading.js';
 
 // ---- 保存 ----
 // localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
@@ -51,6 +52,22 @@ function render(...nodes) {
   updateTopbar();
   window.scrollTo(0, 0);
 }
+/** 読めない文字の言語（韓国語・中国語）の読み方。なければ null */
+const readingEl = (text, lang = state.lang, attrs = {}) => {
+  const r = readingOf(text, lang);
+  return r ? h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r) : null;
+};
+/** 読み方の表示・非表示（慣れたら消せる）。body のクラスで一括で切り替える */
+const applyReading = () => document.body.classList.toggle('hide-reading', !state.showReading);
+const readingToggle = (lang = state.lang) => (lang === 'ko' || lang === 'zh'
+  ? h('button', { type: 'button', class: 'btn small ghost reading-toggle', 'aria-pressed': String(state.showReading), onclick: (e) => {
+    state.showReading = !state.showReading;
+    persist();
+    applyReading();
+    for (const b of document.querySelectorAll('.reading-toggle')) { b.setAttribute('aria-pressed', String(state.showReading)); b.textContent = readingLabel(); }
+  } }, readingLabel())
+  : null);
+const readingLabel = () => (state.showReading ? '読み方をかくす' : '読み方を表示');
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick }, label);
 
 // ---- 声（ブラウザ内蔵の音声合成。ページからの外部通信なし） ----
@@ -432,6 +449,7 @@ function phrases() {
     langOrderPanel(),
     h('section', { class: 'panel' },
       h('h3', {}, `今日のおすすめ（${LANGS[state.lang].label}）`),
+      readingToggle(),
       h('p', { class: 'hint' }, '復習が先、そのあと新しいフレーズ。質問と答えはセットで覚えます。'),
       h('ol', { class: 'phrase-list' }, today_.map((id) => phraseRow(PHRASE_BY_ID[id], cards))),
       today_.length ? btn('この順で練習する', () => startLesson(today_), 'big') : h('p', {}, '今日のおすすめは終わりました！'),
@@ -485,6 +503,7 @@ function phraseRow(ph, cards) {
   return h('li', {},
     h('button', { type: 'button', class: 'phrase-row', onclick: () => startLesson([ph.id]) },
       h('span', { class: 'tl', lang: state.lang }, textOf(ph, state.lang)),
+      readingEl(textOf(ph, state.lang)),
       h('span', { class: 'ja' }, ph.ja),
       badge ? h('span', { class: `badge ${isMastered(st) ? 'ok' : ''}` }, badge) : null));
 }
@@ -535,6 +554,8 @@ function showLesson() {
   const opts = { kana: it.kana };
   const head = h('div', { class: 'flash lesson-card' },
     h('p', { class: 'card-text tl', lang: state.lang }, lesson.step >= 1 ? it.linkedText : it.text),
+    readingEl(it.text),
+    readingToggle(),
     p.kind === 'katakana' && it.kana ? h('p', { class: 'kana' }, it.kana) : null,
     h('p', { class: 'card-ja' }, it.ja),
     it.grammar ? h('span', { class: 'school' }, `📘 学校で習った形: ${it.grammar}`) : null);
@@ -570,6 +591,7 @@ function showLesson() {
         bubble(p, ['Build it from the end. Say each one!', 'うしろから少しずつ足して、1つずつ声に出そう。']).node,
         h('ol', { class: 'buildup' }, steps.map((line, i) => h('li', {},
           h('span', { class: 'tl', lang: state.lang }, line),
+          readingEl(line),
           playBtn(p, line, { rate: 0.85, kana: i === steps.length - 1 ? it.kana : undefined }, '▶')))),
         btn('つぎへ', next, 'big'),
       ];
@@ -580,7 +602,7 @@ function showLesson() {
       const answers = ph.replies.filter((id) => id !== ph.id);
       const line = (who, text, kana, mine) => h('div', { class: `turn ${mine ? 'me' : 'them'}` },
         mine ? h('span', { class: 'who' }, 'あなた') : avatar(who, { size: 40 }),
-        h('span', { class: 'tl', lang: state.lang }, text),
+        h('span', { class: 'tl', lang: state.lang }, text, readingEl(text)),
         playBtn(mine ? p : who, text, { kana }, '▶'));
       let turns;
       let say;
@@ -624,7 +646,7 @@ function showLesson() {
       }, 'big');
       body = [
         bubble(p, ['Now you! Say it three times.', 'こんどはあなたの番。何も見ずに3回言ってみよう。']).node,
-        h('div', { class: 'flash' }, h('p', { class: 'card-ja big-ja' }, it.ja), h('button', { type: 'button', class: 'btn text', onclick: (e) => { e.currentTarget.replaceWith(h('p', { class: 'card-text tl', lang: state.lang }, it.text)); } }, 'ヒントを見る')),
+        h('div', { class: 'flash' }, h('p', { class: 'card-ja big-ja' }, it.ja), h('button', { type: 'button', class: 'btn text', onclick: (e) => { e.currentTarget.replaceWith(h('div', {}, h('p', { class: 'card-text tl', lang: state.lang }, it.text), readingEl(it.text))); } }, 'ヒントを見る')),
         counter,
         sayBtn,
         btn('まだむずかしい（あとでもう一度）', () => done('hard'), 'ghost'),
@@ -693,7 +715,7 @@ function srsStep() {
     const isNew = !cards[item.id];
     const sp = bubble(p, isNew ? ['New phrase! Listen first.', '新しい表現！まず聞いてみて。'] : ['Do you remember this one?', '覚えてるかな？聞いて意味を思い出そう。']);
     const tl = h('p', { class: 'card-text tl', lang: state.lang, hidden: true }, item.linkedText);
-    const kana = p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null;
+    const kana = (p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null) || readingEl(item.text, state.lang, { hidden: true });
     const ja = h('div', { class: 'card-ja', hidden: true }, h('p', {}, item.ja), item.tip ? h('p', { class: 'tip' }, `🔗 ${item.tip}`) : null);
     const more = h('div', { class: 'reveal-area', hidden: true }, voiceRow(item.text, { kana: item.kana }));
     const card = h('div', { class: 'flash' },
@@ -737,7 +759,7 @@ function inputStep() {
         btn('日本語訳', () => jaLines.forEach((el) => { el.hidden = !el.hidden; }), 'ghost')),
       h('ol', { class: 'passage' }, lines.map((l, i) => h('li', {},
         h('span', { class: 'tl', lang: state.lang }, l),
-        kanaLines ? h('span', { class: 'kana small' }, kanaLines[i]) : null,
+        kanaLines ? h('span', { class: 'kana small' }, kanaLines[i]) : readingEl(l),
         playBtn(p, l, { kana: kanaLines && kanaLines[i], rate: 0.9 }), jaLines[i]))),
     ),
     btn('つづける', nextStep, 'big'),
@@ -772,7 +794,7 @@ function shadowStep() {
           if (on) gain(3, e.currentTarget.parentElement);
           update();
         } }, '言えた！');
-        return h('li', {}, h('span', { class: 'tl', lang: state.lang }, l),
+        return h('li', {}, h('span', { class: 'tl', lang: state.lang }, l), readingEl(l),
           h('span', { class: 'row' },
             h('button', { type: 'button', class: 'play', disabled: !canSpeak, onclick: () => speakAs(voice, l, opt(0.8)) }, '🐢 0.8倍'),
             h('button', { type: 'button', class: 'play', disabled: !canSpeak, onclick: () => speakAs(voice, l, opt(1)) }, '▶ 等速'),
@@ -954,10 +976,11 @@ function sceneScreen(pack, scene) {
     onclick: () => { hideTl = !hideTl; sceneScreen(pack, scene); } }, hideTl ? '外国語を見せる' : '外国語をかくしてテスト');
   const row = (ph) => {
     const tl = h('p', { class: 'scene-tl', lang, hidden: hideTl }, ph[lang]);
-    const reveal = hideTl ? h('button', { type: 'button', class: 'btn text', onclick: (e) => { tl.hidden = false; e.currentTarget.remove(); } }, '答えを見る') : null;
+    const rd = readingEl(ph[lang], lang, { hidden: hideTl });
+    const reveal = hideTl ? h('button', { type: 'button', class: 'btn text', onclick: (e) => { tl.hidden = false; if (rd) rd.hidden = false; e.currentTarget.remove(); } }, '答えを見る') : null;
     return h('li', { class: `scene-phrase who-${ph.who}` },
       h('span', { class: 'who' }, ph.who === 'me' ? '言う' : '聞く'),
-      h('div', { class: 'scene-body' }, h('p', { class: 'scene-ja' }, ph.ja), tl, reveal),
+      h('div', { class: 'scene-body' }, h('p', { class: 'scene-ja' }, ph.ja), tl, rd, reveal),
       h('div', { class: 'scene-actions' },
         playBtn(ch, ph[lang], {}, '▶'),
         h('button', { type: 'button', class: 'play', 'aria-label': '3回聞く', disabled: !canSpeak, onclick: () => speakRepeat(ch, ph[lang], 3) }, '×3')));
@@ -970,7 +993,7 @@ function sceneScreen(pack, scene) {
       bubble(ch, ['Listen, then say it out loud!', '聞いたら、声に出して言ってみよう！'], { size: 64 }).node,
       h('p', { class: 'hint' }, scene.tip),
       h('p', { class: 'hint' }, '「言う」は自分が話す文、「聞く」は相手から聞く文です。'),
-      hideBtn),
+      h('div', { class: 'row' }, hideBtn, readingToggle(lang))),
     h('section', { class: 'panel' }, h('ol', { class: 'scene-phrases' }, scene.phrases.map(row))),
     h('p', { class: 'center' }, h('a', { class: 'link', href: `#/scenes/${pack.id}` }, `${pack.title}の一覧へ`)),
   );
@@ -1001,4 +1024,5 @@ function route() {
 window.addEventListener('hashchange', route);
 document.getElementById('nav-home').addEventListener('click', goHome);
 if (!canSpeak) document.getElementById('no-speech').hidden = false;
+applyReading();
 route();

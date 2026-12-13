@@ -92,3 +92,9 @@ test('AI会話お試しの回数は形を検証して読み込む', () => {
   assert.equal(parseState(JSON.stringify({ version: 1, trial: { day: 'x', used: 1 } })).trial, null);
   assert.equal(parseState(JSON.stringify({ version: 1, trial: 'a' })).trial, null);
 });
+
+test('読み方の表示設定は真偽値だけ受け付ける（既定は表示）', () => {
+  assert.equal(parseState(JSON.stringify({ version: 1 })).showReading, true);
+  assert.equal(parseState(JSON.stringify({ version: 1, showReading: false })).showReading, false);
+  assert.equal(parseState(JSON.stringify({ version: 1, showReading: 'no' })).showReading, true);
+});

@@ -18,6 +18,7 @@ export function emptyState() {
     unlocked: [...STARTER_IDS],
     partner: { ...DEFAULT_PARTNER },
     profile: null, // かんたん診断の結果（'school' | 'fresh' | 'talker'）
+    showReading: true, // 韓国語のカタカナ・中国語のピンインを表示するか
     trial: null, // AI会話お試しの回数（モック）。{ day: 'YYYY-MM-DD', used: number }
     langFocus: 'balance', // 言語の順番のおすすめで重視する観点（languages.js の FOCUSES）
   };
@@ -73,6 +74,7 @@ export function parseState(raw) {
     }
   }
   if (['school', 'fresh', 'talker'].includes(data.profile)) base.profile = data.profile;
+  if (typeof data.showReading === 'boolean') base.showReading = data.showReading;
   if (data.trial && isDay(data.trial.day) && isNum(data.trial.used)) base.trial = { day: data.trial.day, used: clampInt(data.trial.used, 0, 1000) };
   if (typeof data.langFocus === 'string' && Object.hasOwn(FOCUSES, data.langFocus)) base.langFocus = data.langFocus;
   return base;
