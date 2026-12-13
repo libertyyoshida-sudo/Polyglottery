@@ -75,4 +75,4 @@ flowchart LR
 - 仕様と受け入れ条件の合意
 - 新しい依存パッケージの追加（理由を PR に書く）
 - 秘密情報・認証・個人情報に触れる変更
-- 本番環境の設定変更（Render・Neon・Cloudflare・GitHub設定）
+- 本番環境の設定変更（Cloudflare・Neon・Google Cloud・GitHub設定）

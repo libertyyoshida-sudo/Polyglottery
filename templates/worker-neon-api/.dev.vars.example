@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev` (never commit .dev.vars).
+# Value: the connection string of the app_api role on a Neon DEVELOPMENT branch (not the owner),
+# copied from Neon console > Connect. It looks like postgresql://app_api:...@<host>.neon.tech/neondb?sslmode=require
+DATABASE_URL=

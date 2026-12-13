@@ -1,7 +1,7 @@
 # Polyglottery — Claude Code 用ガイド
 
 日本語話者が何歳からでも、1言語あたり約100時間で日常会話（CEFR A2）に届く多言語学習アプリ。
-このリポジトリは **public**（フロントエンドと設計資料）。バックエンドは private の `polyglottery-api`。
+このリポジトリは **public**（フロントエンドと設計資料）。バックエンドは private の `polyglottery-api`（Cloudflare Workers＋Neon＋Neon Auth。ひな形は `templates/worker-neon-api/`）。
 
 ## 絶対に守ること
 
@@ -26,9 +26,10 @@
   - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/tl/` 各言語の訳 / `js/languages.js` 言語の情報と順番の点数（純粋関数） / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/plans.js` 料金プランとAIコスト見積もり（純粋関数） / `js/aidemo.js` AI会話お試しの台本 / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
   - インラインstyle属性はCSPで弾かれる。動的な値は `el.style.setProperty('--x', …)` でCSS変数に渡す
 - `tests/` — `node:test` の単体テスト（純粋関数が対象）
+- `templates/worker-neon-api/` — 他のアプリでも使う API のひな形（private リポジトリにコピーして使う）。ここでは秘密を置かず、本番に向けたコマンドを実行しない。テストは `cd templates/worker-neon-api && npm test`
 - `scripts/check-static.mjs` — 禁止APIと秘密情報の検出
 - `docs/` — 設計。必要なときだけ読む:
-  - `architecture.md` 構成・データモデル・ログイン設計 / `security.md` 脅威と対策 / `dev-workflow.md` 開発ループ / `decisions.md` 決定記録 / `pricing.md` 料金プラン・AIコスト・乱用対策 / `api.md` API契約 / `specs/` 機能仕様
+  - `architecture.md` 構成・データモデル・ログイン設計 / `security.md` 脅威と対策 / `dev-workflow.md` 開発ループ / `decisions.md` 決定記録 / `pricing.md` 料金プラン・AIコスト・乱用対策 / `api.md` API契約 / `backend-foundation.md` バックエンド基盤と流用元 / `backend-tasks.md` API実装のタスク分割 / `specs/` 機能仕様
 
 ## 進め方
 

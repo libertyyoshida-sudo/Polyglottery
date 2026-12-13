@@ -13,7 +13,7 @@
 | リポジトリ | 公開 | 中身 | デプロイ先 |
 |---|---|---|---|
 | `polyglottery`（このリポジトリ） | public | フロントエンド、設計ドキュメント、APIの契約（型・仕様）、モック用サンプル素材 | フェーズ1: GitHub Pages / フェーズ2: Cloudflare Pages |
-| `polyglottery-api`（新設） | private | API サーバー、DBマイグレーション、認証、AI・音声APIの呼び出し | Render（Web Service）＋ Neon |
+| `polyglottery-api`（新設） | private | API（Worker）、DBマイグレーション、認証の検証、AI・音声APIの呼び出し。フロントもここから同じURLで配信 | Cloudflare Workers ＋ Neon（[backend-foundation.md](backend-foundation.md)） |
 | `polyglottery-content`（必要になったら新設） | private | 頻度リスト、生成プロンプト、監修ワークフロー、素材ビルド | 成果物（JSON・音声）だけを R2 / 静的ファイルとして公開 |
 
 API の仕様は公開リポジトリの `docs/api.md`（将来は `contracts/openapi.yaml`）に置き、両リポジトリがそれに従う。APIの形が公開されていても安全なように、認可はすべてサーバー側で行う（隠すことを防御にしない）。
@@ -37,47 +37,49 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-  U[ブラウザ] -->|app.<domain>| CFP[Cloudflare Pages<br/>静的フロント]
-  U -->|api.<domain>| CF[Cloudflare<br/>WAF・レート制限・Turnstile]
-  CF --> R[Render Web Service<br/>polyglottery-api]
-  R --> N[(Neon Postgres)]
-  R --> G[Google OIDC]
-  R --> AI[Claude API / 音声API]
-  U -->|cdn.<domain>| R2[Cloudflare R2<br/>監修済み素材・音声]
+  U[ブラウザ] -->|同じURL| W[Cloudflare Worker<br/>polyglottery-api]
+  W --> P[静的フロント dist/]
+  W -->|/neondb/auth/*| NA[Neon Auth<br/>Googleログイン]
+  W -->|/v1/*| N[(Neon Postgres)]
+  W --> AI[Workers AI / 音声API]
+  U -->|cdn.| R2[Cloudflare R2<br/>監修済み素材・音声]
 ```
 
-**独自ドメインが必須な理由:** `*.github.io` と `*.onrender.com` は別サイト扱いなので、ログイン用Cookieがサードパーティ扱いになり主要ブラウザで送られない。`app.` と `api.` を同じ独自ドメインの下に置けば同一サイトになり、`SameSite=Lax` の HttpOnly Cookie で安全にセッションを保てる。よってログイン導入と同時にフロントを Cloudflare Pages（独自ドメイン）へ移す。GitHub Pages はモック・デモ用として残してよい。
+**同じURLにする理由:** `*.github.io` と API が別サイトだと、ログインのCookieがサードパーティ扱いになり主要ブラウザで送られない。Worker がフロントも配信すれば同一オリジンになり、独自ドメインがなくても（`*.workers.dev` でも）安全にログインできる。独自ドメインは決まったら Worker に付ける。GitHub Pages はモック・デモ用として残す。詳しくは [decisions.md](decisions.md) ADR-013。
 
 | 層 | 採用 | 補足 |
 |---|---|---|
-| フロント | 静的SPA（MVPから Vite + TypeScript、PWA） | モックは無依存のES Modules。MVP着手時に移行（[decisions.md](decisions.md) ADR-002） |
+| フロント | 静的SPA（MVPから Vite + TypeScript、PWA） | モックは無依存のES Modules。MVP着手時に移行（ADR-002）。本番は Worker の Static Assets で配信 |
 | 端末DB | フェーズ1: localStorage → MVP: IndexedDB | オフライン復習。サーバーとは差分同期 |
-| API | Render Web Service（Node.js + TypeScript） | private。ステートレス、水平スケール可 |
-| DB | Neon Postgres | ブランチ機能でPRごとの検証DB。本番は接続プーラー経由 |
-| 認証 | Google OIDC（Authorization Code + PKCE）をAPI側で処理 | トークンはブラウザに渡さない（BFF方式） |
-| エッジ | Cloudflare（DNSプロキシ、WAF、レート制限、Turnstile、R2） | API費用を浪費するbotをエッジで止める |
-| 生成AI | Claude API（API経由のみ） | 制作時はバッチ＋プロンプトキャッシュ。実行時は添削・会話のみで上限つき |
+| API | Cloudflare Workers（ES Modules、依存は `jose` のみ） | private。`templates/worker-neon-api/` から作る |
+| DB | Neon Postgres（HTTP SQL） | 実行時は `app_api` ロール（`api.*` 関数の実行だけ）。`dev` ブランチで開発、`main` は保護 |
+| 認証 | Neon Auth（Google）。Worker が JWT を JWKS で検証 | トークンはメモリだけ。ロールはDBから |
+| エッジ | Cloudflare（レート制限バインディング、Turnstile、R2） | API費用を浪費するbotをエッジで止める |
+| 生成AI | 実行時: Workers AI（バインディング、1日の上限）／制作時: Claude API（バッチ） | 実行時は会話・添削のみ |
 
 ## 4. ログインの流れ（フェーズ2）
 
 ```mermaid
 sequenceDiagram
-  participant B as ブラウザ(app.)
-  participant A as API(api.)
+  participant B as ブラウザ（アプリのURL）
+  participant W as Worker（同じURL）
+  participant A as Neon Auth
   participant G as Google
-  B->>A: GET /auth/google/start
-  A->>A: state・nonce・PKCE verifier を生成し<br/>署名つき短命Cookie(5分)に保存
-  A-->>B: 302 → Google（code_challenge, state, nonce）
+  B->>W: POST /neondb/auth/sign-in/social {provider: google}
+  W->>A: 中継（Origin照合・許可ヘッダーのみ）
+  A-->>B: Google の同意画面へ
   B->>G: 同意
-  G-->>B: 302 → api./auth/google/callback?code&state
-  B->>A: callback
-  A->>A: state照合 → code+verifierでトークン交換<br/>ID Token検証（iss・aud・exp・nonce・email_verified）
-  A->>A: セッション作成（DBにはIDのハッシュのみ保存）
-  A-->>B: Set-Cookie: __Host-sid; HttpOnly; Secure; SameSite=Lax; Path=/<br/>302 → app.
+  G-->>A: <AUTH_URL>/callback/google
+  A-->>B: アプリのURLへ戻る（セッションCookie: HttpOnly, Domainなし）
+  B->>W: GET /neondb/auth/get-session → 短命JWT（メモリに保持）
+  B->>W: GET /v1/me（Authorization: Bearer JWT）
+  W->>W: JWKSで署名・iss・aud・exp・alg を検証、emailVerified のみ
+  W->>W: api.provision でユーザー行を作成/取得 → api.me
 ```
 
-- セッションIDは256bit乱数、DBにはSHA-256ハッシュだけ保存。30日ローリング、ログアウト・不審時は即失効。
-- 状態変更APIは `Origin` ヘッダーの照合＋`SameSite` で CSRF を防ぐ。CORS は `https://app.<domain>` だけを credentials つきで許可。
+- API は同じオリジンからだけ受け付ける（他の `Origin` は 403）。Bearer トークンなので Cookie による CSRF は起きない。
+- ログイン系の POST は IP ごと、API はユーザーごとにレート制限。
+- 中継越しの Google ログインは実機で確認してから進める（[backend-tasks.md](backend-tasks.md) T2）。
 - 未成年利用（学校導入）時は保護者同意・学校管理アカウントの設計を別途行う（[security.md](security.md) §5）。
 
 ## 5. データモデル（概要）

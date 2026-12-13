@@ -1,0 +1,11 @@
+node_modules/
+public/
+frontend/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.claude/settings.local.json
