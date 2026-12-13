@@ -12,7 +12,7 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
-import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox } from './scripts.js';
+import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox, overlapsEarlier } from './scripts.js';
 import { NUMBER_LANGS, MAX_NUMBER, numberWords, yenWords, mathWords, fractionWords, decimalWords, percentWords, parseAmount, formatNumber } from './numbers.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
@@ -1037,14 +1037,16 @@ function strokeAnim(script, letter, slow = false) {
   const measure = svgEl('g', { class: 'measure' });
   const nums = svgEl('g', { class: 'nums', 'aria-hidden': 'true' });
   const marks = [];
+  const starts = letter.strokes.map(startOf);
   letter.strokes.forEach((d, i) => {
     const t = times[i];
     const brush = svgEl('path', { d, pathLength: 1, class: 'brush' });
     brush.style.setProperty('--delay', `${t.delay}s`);
     brush.style.setProperty('--dur', `${t.dur}s`);
     brushes.append(brush);
-    measure.append(svgEl('path', { d }));
-    const p = startOf(d);
+    const mp = svgEl('path', { d });
+    measure.append(mp);
+    const p = starts[i];
     if (p) {
       const g = svgEl('g', { class: 'num' });
       g.style.setProperty('--delay', `${t.delay}s`);
@@ -1052,7 +1054,7 @@ function strokeAnim(script, letter, slow = false) {
       const n = svgEl('text', { x: p.x, y: p.y }, String(i + 1));
       g.append(c, n);
       nums.append(g);
-      marks.push({ p, c, n });
+      marks.push({ p, c, n, mp, nudge: overlapsEarlier(starts, i) });
     }
   });
   mask.append(brushes);
@@ -1070,7 +1072,9 @@ function strokeAnim(script, letter, slow = false) {
     brushes.setAttribute('transform', `matrix(${f.sx} 0 0 ${f.sy} ${f.tx} ${f.ty})`);
     for (const b of brushes.children) b.style.setProperty('--w', String(16 / ((f.sx + f.sy) / 2)));
     for (const m of marks) {
-      const x = m.p.x * f.sx + f.tx, y = m.p.y * f.sy + f.ty;
+      // 前の番号と同じ場所から書きはじめる画は、番号を通り道の少し先に置く
+      const q = m.nudge ? m.mp.getPointAtLength(Math.min(14, m.mp.getTotalLength() / 2)) : m.p;
+      const x = q.x * f.sx + f.tx, y = q.y * f.sy + f.ty;
       m.c.setAttribute('cx', String(x)); m.c.setAttribute('cy', String(y));
       m.n.setAttribute('x', String(x)); m.n.setAttribute('y', String(y));
     }
