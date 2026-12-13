@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hangulToKana, readingOf } from '../site/js/reading.js';
+import { PHRASES, chunksOf, buildUp } from '../site/js/phrases.js';
 import { PINYIN } from '../site/js/tl/zh-pinyin.js';
 import { TL } from '../site/js/tl/index.js';
 import { SCENE_PACKS } from '../site/js/scenes.js';
@@ -70,5 +71,15 @@ test('韓国語の文すべてにカタカナの読みが付き、ハングル�
   for (const t of ko) {
     const r = readingOf(t, 'ko');
     assert.ok(r && !/[가-힣]/.test(r), t);
+  }
+});
+
+test('中国語: 練習で積み上げる途中の文にもピンインが付く', () => {
+  assert.equal(readingOf('你好吗？', 'zh'), 'Nǐ hǎo ma?');
+  assert.equal(readingOf('嗨！ 你好吗？', 'zh'), 'Hāi! Nǐ hǎo ma?');
+  for (const p of PHRASES) {
+    for (const line of buildUp(chunksOf(p, 'zh'))) {
+      assert.ok(readingOf(line, 'zh'), `${p.id}: ${line}`);
+    }
   }
 });

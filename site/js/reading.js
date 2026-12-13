@@ -152,7 +152,29 @@ export function hangulToKana(text) {
  */
 export function readingOf(text, lang) {
   if (lang === 'ko') return /[가-힣]/.test(text) ? hangulToKana(text) : '';
-  if (lang === 'zh') return PINYIN[text] || '';
+  if (lang === 'zh') return pinyinOf(text);
+  return '';
+}
+
+const ZH_CLAUSE = /(?<=[，。？！、])/;
+const PY_CLAUSE = /(?<=[,.?!])\s+/;
+
+/**
+ * 中国語のピンイン。表にない文（練習で後ろから積み上げた途中の文など）は、
+ * 表の文の末尾の句と一致すれば、その句のピンインだけを返す。
+ */
+function pinyinOf(text) {
+  const t = text.replace(/\s+/g, '');
+  if (PINYIN[t]) return PINYIN[t];
+  const n = t.split(ZH_CLAUSE).filter(Boolean).length;
+  for (const [k, v] of Object.entries(PINYIN)) {
+    if (!k.endsWith(t)) continue;
+    const kc = k.split(ZH_CLAUSE).filter(Boolean);
+    const vc = v.split(PY_CLAUSE);
+    if (kc.length !== vc.length || kc.slice(-n).join('') !== t) continue;
+    const py = vc.slice(-n).join(' ');
+    return py.charAt(0).toUpperCase() + py.slice(1);
+  }
   return '';
 }
 
