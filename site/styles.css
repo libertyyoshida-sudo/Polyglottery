@@ -430,3 +430,20 @@ body.hide-reading .reading { display: none; }
 .num-body { min-width: 0; }
 .num-words { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .num-input { font: inherit; font-size: 1.1rem; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; width: 9em; background: var(--panel); color: var(--ink); }
+
+/* ---- 文字の覚え方と読み方のコツ ---- */
+.tip-ex-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tip-ex { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--panel); min-width: 4.5em; }
+.tip-ex-text { font: inherit; font-size: 1.4rem; font-weight: 700; border: 0; background: none; color: inherit; cursor: pointer; padding: 0; }
+.tip-ex-text:disabled { cursor: default; }
+.tip-ex-kana { font-weight: 700; color: var(--brand); }
+.tip-ex small { color: var(--muted, #6b6b6b); text-align: center; }
+.build-stage { display: flex; align-items: center; gap: 16px; margin: 8px 0 12px; }
+.build-out { font-size: 4.5rem; line-height: 1; min-width: 1.2em; text-align: center; padding: 8px 12px; border: 2px solid var(--line); border-radius: 16px; background: var(--panel); }
+.build-formula { margin: 0; font-size: 1.2rem; font-weight: 800; }
+.build-kana { margin: 4px 0; font-weight: 700; color: var(--brand); }
+.build-row { display: grid; grid-template-columns: 4.5em 1fr; gap: 8px; align-items: start; margin-top: 8px; }
+.build-label { font-weight: 800; padding-top: 8px; }
+.build-parts { display: flex; flex-wrap: wrap; gap: 6px; }
+.part-btn { font: inherit; font-size: 1.2rem; min-width: 2.4em; height: 2.4em; border: 2px solid var(--line); border-radius: 10px; background: var(--panel); color: inherit; cursor: pointer; }
+.part-btn[aria-pressed="true"] { border-color: var(--brand); background: var(--brand-soft, #fff0e6); font-weight: 800; }

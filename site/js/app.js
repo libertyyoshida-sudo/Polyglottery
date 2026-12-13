@@ -13,6 +13,7 @@ import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
 import { SCRIPTS, findLetter, startOf, strokeTimeline, fitBox, overlapsEarlier } from './scripts.js';
+import { TIPS, BUILD, composeHangul, hangulLayout } from './letter-tips.js';
 import { NUMBER_LANGS, MAX_NUMBER, numberWords, yenWords, mathWords, fractionWords, decimalWords, percentWords, parseAmount, formatNumber } from './numbers.js';
 import { readingOf, READING_LANGS } from './reading.js';
 
@@ -1118,12 +1119,13 @@ function lettersIndex() {
   render(
     h('section', { class: 'panel' },
       h('h1', { class: 'title' }, '文字の書き方'),
-      h('p', { class: 'hint' }, '書き順を動きで見て、読み方と音を確かめます。形はあなたの端末のフォントで表示します。書き順と説明はモック用で未監修です。')),
+      h('p', { class: 'hint' }, '書き順を動きで見て、読み方と音を確かめます。形はあなたの端末のフォントで表示します。書き順と説明はモック用で未監修です。'),
+      h('a', { class: 'pack-link', href: '#/letters/hangul/tips' }, '💡 ハングルの覚え方と読み方のコツ')),
     h('section', { class: 'panel' },
       h('h2', {}, 'このアプリで学べる言語の文字'),
       h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => s.inApp).map(card))),
     h('section', { class: 'panel' },
-      h('h2', {}, '文字だけ（タイ語・アラビア語・シンハラ語）'),
+      h('h2', {}, '文字だけ（ロシア語・ギリシャ語・タイ語・アラビア語・ヘブライ語・シンハラ語）'),
       h('p', { class: 'hint' }, 'まずは文字の形と音から。会話のレッスンは今後の候補です。'),
       h('ul', { class: 'scene-list' }, SCRIPTS.filter((s) => !s.inApp).map(card))),
   );
@@ -1138,7 +1140,8 @@ function letterScreen(script, index, slow = false) {
     h('section', { class: 'panel' },
       h('p', { class: 'eyebrow' }, '✍️ 文字の書き方'),
       h('h1', { class: 'title' }, script.name),
-      h('p', { class: 'hint' }, script.intro)),
+      h('p', { class: 'hint' }, script.intro),
+      TIPS[script.id] ? h('a', { class: 'pack-link', href: `#/letters/${script.id}/tips` }, `💡 ${script.name}の覚え方と読み方のコツ`) : null),
     h('section', { class: 'panel letter-card' },
       stage,
       h('div', { class: 'row center' },
@@ -1157,6 +1160,63 @@ function letterScreen(script, index, slow = false) {
         h('a', { class: 'letter-cell', href: `#/letters/${script.id}/${i}`, lang: script.lang, 'aria-current': i === index ? 'true' : false, 'aria-label': `${l.ch} ${l.name}` }, l.ch))),
       h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る'))),
   );
+}
+
+/** 声で読む（文字の画面と同じ声。外部通信なし） */
+function speakIn(script, text) { speakLetter(script, { say: text }); }
+
+/** 覚え方と読み方のコツ。ハングルは組み立て体験つき */
+function letterTipsScreen(script) {
+  const exRow = ([text, kana, meaning]) => h('li', { class: 'tip-ex' },
+    h('button', { type: 'button', class: 'tip-ex-text', lang: script.lang, disabled: !canSpeak, 'aria-label': `${text} を聞く`, onclick: () => speakIn(script, text.replace(/[·←→]/g, ' ')) }, text),
+    h('span', { class: 'tip-ex-kana', lang: 'ja' }, kana || readingOf(text, script.lang)),
+    meaning ? h('small', {}, meaning) : null);
+  render(
+    h('section', { class: 'panel' },
+      h('p', { class: 'eyebrow' }, '💡 覚え方と読み方のコツ'),
+      h('h1', { class: 'title' }, script.name),
+      h('p', { class: 'hint' }, '例の文字を押すと、端末の声で読みます。読み方のカタカナは目安です（未監修）。'),
+      h('a', { class: 'pack-link', href: `#/letters/${script.id}/0` }, '✍️ 書き順を見る')),
+    ...TIPS[script.id].map((t, i) => [h('section', { class: 'panel' },
+      h('h2', {}, `${i + 1}. ${t.title}`),
+      h('p', {}, t.text),
+      h('ul', { class: 'tip-ex-list' }, t.ex.map(exRow))),
+    // ハングルは「組み立て」のコツのすぐ下で試せるようにする
+    i === 0 && script.id === 'hangul' ? hangulBuilder(script) : null]).flat(),
+    h('p', { class: 'center' }, h('a', { class: 'link', href: '#/letters' }, 'ほかの文字を見る')),
+  );
+}
+
+/** ハングルの組み立て体験（選んだ部品は保存しない） */
+function hangulBuilder(script) {
+  const pick = { cho: 'ㅎ', jung: 'ㅏ', jong: 'ㄴ' };
+  const big = h('div', { class: 'build-out', lang: 'ko' });
+  const formula = h('p', { class: 'build-formula' });
+  const kana = h('p', { class: 'build-kana', lang: 'ja' });
+  const layout = h('p', { class: 'hint' });
+  const groups = {};
+  const update = () => {
+    const ch = composeHangul(pick.cho, pick.jung, pick.jong);
+    big.textContent = ch;
+    formula.textContent = `${pick.cho} ＋ ${pick.jung}${pick.jong ? ` ＋ ${pick.jong}` : ''} ＝ ${ch}`;
+    kana.textContent = `読み方: ${readingOf(ch, 'ko')}`;
+    layout.textContent = hangulLayout(pick.jung, pick.jong);
+    for (const [key, btns] of Object.entries(groups)) for (const b of btns) b.setAttribute('aria-pressed', String(b.dataset.part === pick[key]));
+  };
+  const row = (key, label, parts) => {
+    groups[key] = parts.map((p) => h('button', { type: 'button', class: 'part-btn', lang: 'ko', 'data-part': p, 'aria-pressed': 'false', onclick: () => { pick[key] = p; update(); } }, p || 'なし'));
+    return h('div', { class: 'build-row' }, h('span', { class: 'build-label' }, label), h('div', { class: 'build-parts' }, groups[key]));
+  };
+  const panel = h('section', { class: 'panel build' },
+    h('h2', {}, '組み立ててみよう'),
+    h('p', { class: 'hint' }, '子音・母音・パッチムを選ぶと、1文字ができあがります。'),
+    h('div', { class: 'build-stage' }, big, h('div', {}, formula, kana, layout,
+      h('button', { type: 'button', class: 'btn small ghost', disabled: !canSpeak, onclick: () => speakIn(script, big.textContent) }, '🔊 音を聞く'))),
+    row('cho', '子音', BUILD.cho),
+    row('jung', '母音', BUILD.jung),
+    row('jong', 'パッチム', BUILD.jong));
+  update();
+  return panel;
 }
 
 // ---- 数字とお金の読み方 ----
@@ -1240,6 +1300,8 @@ function route() {
   else if (r === '#/numbers') numbersScreen();
   else if (r.startsWith('#/letters/')) {
     const [scriptId, idx] = r.slice('#/letters/'.length).split('/');
+    const tipsOf = idx === 'tips' ? findLetter(scriptId, 0) : null;
+    if (tipsOf && Object.prototype.hasOwnProperty.call(TIPS, tipsOf.script.id)) { letterTipsScreen(tipsOf.script); return; }
     const found = findLetter(scriptId, idx ?? 0);
     if (found && found.letter) letterScreen(found.script, found.index);
     else lettersIndex();
