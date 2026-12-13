@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang, sceneCount } from '../site/js/scenes.js';
 import { LANG_CODES } from '../site/js/languages.js';
 
-test('旅行編とバイト編があり、バイト編に焼肉屋・ホテル・旅館・飲食店がある', () => {
-  assert.deepEqual(SCENE_PACKS.map((p) => p.id), ['travel', 'job']);
+test('日常編・旅行編・バイト編があり、バイト編に焼肉屋・ホテル・旅館・飲食店がある', () => {
+  assert.deepEqual(SCENE_PACKS.map((p) => p.id), ['daily', 'travel', 'job']);
   const job = SCENE_PACKS.find((p) => p.id === 'job').scenes.map((s) => s.id);
   for (const id of ['yakiniku', 'hotel-front', 'ryokan', 'restaurant-staff']) assert.ok(job.includes(id), id);
   assert.ok(sceneCount() >= 70);
@@ -48,4 +48,10 @@ test('URLから来る値: 存在しない・プロトタイプのキーは null'
   assert.equal(findScene('__proto__', 'x'), null);
   assert.equal(findScene('constructor', 'x'), null);
   assert.ok(findScene('travel', 'hotel-guest'));
+});
+
+test('日常編に 自己紹介・世間話・道案内・毎日の暮らし・いつも使うひとこと がある', () => {
+  const daily = SCENE_PACKS.find((p) => p.id === 'daily').scenes.map((s) => s.id);
+  assert.deepEqual(daily, ['self-intro', 'small-talk', 'directions', 'daily-life', 'handy']);
+  assert.ok(sceneCount() >= 110);
 });

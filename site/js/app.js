@@ -12,7 +12,7 @@ import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
 import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
-import { readingOf } from './reading.js';
+import { readingOf, READING_LANGS } from './reading.js';
 
 // ---- 保存 ----
 // localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
@@ -52,22 +52,29 @@ function render(...nodes) {
   updateTopbar();
   window.scrollTo(0, 0);
 }
-/** 読めない文字の言語（韓国語・中国語）の読み方。なければ null */
+/** 読み方（英語の発音記号とカタカナ、韓国語・中国語・ヒンディー語などの読み方）。なければ null */
 const readingEl = (text, lang = state.lang, attrs = {}) => {
   const r = readingOf(text, lang);
-  return r ? h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r) : null;
+  if (!r) return null;
+  if (lang === 'en') { // 英語は「発音記号」と「カタカナ」の2行
+    const [ipa, kana] = r.split('\n');
+    return h('span', { class: 'reading two', ...attrs }, h('span', { class: 'ipa', lang: 'en-fonipa' }, ipa), h('span', { lang: 'ja' }, kana));
+  }
+  return h('span', { class: 'reading', lang: lang === 'zh' ? 'zh-Latn' : 'ja', ...attrs }, r);
 };
 /** 読み方の表示・非表示（慣れたら消せる）。body のクラスで一括で切り替える */
-const applyReading = () => document.body.classList.toggle('hide-reading', !state.showReading);
-const readingToggle = (lang = state.lang) => (lang === 'ko' || lang === 'zh'
-  ? h('button', { type: 'button', class: 'btn small ghost reading-toggle', 'aria-pressed': String(state.showReading), onclick: (e) => {
-    state.showReading = !state.showReading;
-    persist();
-    applyReading();
-    for (const b of document.querySelectorAll('.reading-toggle')) { b.setAttribute('aria-pressed', String(state.showReading)); b.textContent = readingLabel(); }
-  } }, readingLabel())
+const applyReading = () => {
+  document.body.classList.toggle('hide-reading', !state.showReading);
+  for (const b of document.querySelectorAll('.reading-toggle, #reading-pill')) b.setAttribute('aria-pressed', String(state.showReading));
+  for (const b of document.querySelectorAll('.reading-toggle')) b.textContent = readingLabel();
+  const pl = document.getElementById('reading-pill-label');
+  if (pl) pl.textContent = state.showReading ? '読み方 ON' : '読み方 OFF';
+};
+const flipReading = () => { state.showReading = !state.showReading; persist(); applyReading(); };
+const readingToggle = (lang = state.lang) => (READING_LANGS[lang]
+  ? h('button', { type: 'button', class: 'btn small reading-toggle', 'aria-pressed': String(state.showReading), onclick: flipReading }, readingLabel())
   : null);
-const readingLabel = () => (state.showReading ? '読み方をかくす' : '読み方を表示');
+const readingLabel = () => (state.showReading ? '🔤 読み方をかくす' : '🔤 読み方を表示');
 const btn = (label, onclick, cls = '') => h('button', { type: 'button', class: `btn ${cls}`, onclick }, label);
 
 // ---- 声（ブラウザ内蔵の音声合成。ページからの外部通信なし） ----
@@ -556,7 +563,7 @@ function showLesson() {
     h('p', { class: 'card-text tl', lang: state.lang }, lesson.step >= 1 ? it.linkedText : it.text),
     readingEl(it.text),
     readingToggle(),
-    p.kind === 'katakana' && it.kana ? h('p', { class: 'kana' }, it.kana) : null,
+    p.kind === 'katakana' && it.kana && !readingOf(it.text, state.lang) ? h('p', { class: 'kana' }, it.kana) : null, // 読み方があれば重ねない
     h('p', { class: 'card-ja' }, it.ja),
     it.grammar ? h('span', { class: 'school' }, `📘 学校で習った形: ${it.grammar}`) : null);
 
@@ -715,7 +722,7 @@ function srsStep() {
     const isNew = !cards[item.id];
     const sp = bubble(p, isNew ? ['New phrase! Listen first.', '新しい表現！まず聞いてみて。'] : ['Do you remember this one?', '覚えてるかな？聞いて意味を思い出そう。']);
     const tl = h('p', { class: 'card-text tl', lang: state.lang, hidden: true }, item.linkedText);
-    const kana = (p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null) || readingEl(item.text, state.lang, { hidden: true });
+    const kana = readingEl(item.text, state.lang, { hidden: true }) || (p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null);
     const ja = h('div', { class: 'card-ja', hidden: true }, h('p', {}, item.ja), item.tip ? h('p', { class: 'tip' }, `🔗 ${item.tip}`) : null);
     const more = h('div', { class: 'reveal-area', hidden: true }, voiceRow(item.text, { kana: item.kana }));
     const card = h('div', { class: 'flash' },
@@ -938,7 +945,7 @@ function aiChat() {
 }
 
 
-// ---- シーン別の会話集（旅行編・バイト編） ----
+// ---- シーン別の会話集（日常編・旅行編・バイト編） ----
 function scenesBanner() {
   return h('section', { class: 'panel scenes-banner' },
     h('h3', {}, 'シーン別の会話集'),
@@ -955,7 +962,7 @@ function scenesIndex(packId) {
   render(
     h('section', { class: 'panel' },
       h('h1', { class: 'title' }, 'シーン別の会話集'),
-      h('p', { class: 'hint' }, '旅行で使う言葉と、日本のお店や宿で海外のお客さんを迎える言葉。英語・韓国語・中国語で練習できます。訳はモック用で未監修です。')),
+      h('p', { class: 'hint' }, 'ふだんの会話（自己紹介・世間話・道案内）、旅行で使う言葉、日本のお店や宿で海外のお客さんを迎える言葉。英語・韓国語・中国語で練習できます。訳はモック用で未監修です。')),
     ...packs.map((pk) => h('section', { class: 'panel' },
       h('h2', {}, `${pk.icon} ${pk.title}`),
       h('p', { class: 'hint' }, pk.role),
@@ -1024,5 +1031,9 @@ function route() {
 window.addEventListener('hashchange', route);
 document.getElementById('nav-home').addEventListener('click', goHome);
 if (!canSpeak) document.getElementById('no-speech').hidden = false;
+// 画面の上の「読み方 ON/OFF」: 読み方のある画面でだけ出す
+const readingPill = document.getElementById('reading-pill');
+readingPill.addEventListener('click', flipReading);
+new MutationObserver(() => { readingPill.hidden = !root.querySelector('.reading'); }).observe(root, { childList: true, subtree: true });
 applyReading();
 route();

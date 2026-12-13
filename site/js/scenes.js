@@ -1,4 +1,5 @@
-// シーン別の会話集（旅行編・バイト編）。モック用・未監修。
+// シーン別の会話集（日常編・旅行編・バイト編）。モック用・未監修。
+// 日常編: 自己紹介・世間話・道案内・毎日の暮らしなど、ふだん使うかんたんな会話。
 // 旅行編: 自分が旅行者として話す。バイト編: 日本の店や宿で、海外からのお客さんを迎える側として話す。
 // who: 'me' は自分が言う文、'them' は相手から聞く文（聞き取れるように練習する）。
 // 行の形: [id, who, 日本語, 英語, 韓国語, 中国語（簡体字）]
@@ -8,6 +9,67 @@ export const SCENE_LANGS = ['en', 'ko', 'zh'];
 const P = (rows) => rows.map(([id, who, ja, en, ko, zh]) => ({ id, who, ja, en, ko, zh }));
 
 export const SCENE_PACKS = [
+  {
+    id: 'daily', title: '日常編', role: 'ふだんの会話・暮らし', icon: '☀️',
+    scenes: [
+      { id: 'self-intro', title: '自己紹介', lang: 'en', tip: '名前・出身・仕事・趣味の4つが言えれば十分。答えたあとに相手にも聞き返すと、会話が続きます。',
+        phrases: P([
+          ['intro-name', 'me', 'こんにちは、ケンです。はじめまして。', "Hi, I'm Ken. Nice to meet you.", '안녕하세요, 켄이에요. 처음 뵙겠습니다.', '你好，我叫健。很高兴认识你。'],
+          ['from-live', 'me', '東京出身で、今は大阪に住んでいます。', "I'm from Tokyo. I live in Osaka now.", '도쿄에서 왔어요. 지금은 오사카에 살아요.', '我来自东京，现在住在大阪。'],
+          ['work-bank', 'me', '銀行で働いています。', 'I work at a bank.', '은행에서 일해요.', '我在银行工作。'],
+          ['hobby', 'me', '趣味は料理と映画です。', 'I like cooking and watching movies.', '취미는 요리랑 영화 보기예요.', '我的爱好是做饭和看电影。'],
+          ['ask-hobby', 'me', '休みの日は何をしていますか？', 'What do you do for fun?', '취미가 뭐예요?', '你有什么爱好？'],
+          ['how-long-here', 'them', 'ここに住んでどのくらいですか？', 'How long have you lived here?', '여기 산 지 얼마나 됐어요?', '你在这里住了多久？'],
+          ['three-years', 'me', '3年くらいです。', 'About three years.', '삼 년쯤 됐어요.', '大概三年了。'],
+          ['learning', 'me', 'この言葉を勉強中です。', "I'm learning English.", '한국어를 배우고 있어요.', '我在学中文。'],
+        ]) },
+      { id: 'small-talk', title: '世間話', lang: 'en', tip: '天気・週末・食べ物は、だれとでも使える話題。答えたら「あなたは？」と返すのがコツ。',
+        phrases: P([
+          ['nice-weather', 'me', 'いい天気ですね。', "Nice weather today, isn't it?", '오늘 날씨 좋네요.', '今天天气真好。'],
+          ['so-hot', 'me', '今日は暑いですね。', "It's so hot today.", '오늘 정말 덥네요.', '今天好热啊。'],
+          ['weekend-plans', 'me', '週末は何か予定ありますか？', 'Any plans for the weekend?', '주말에 뭐 해요?', '周末有什么安排？'],
+          ['just-relax', 'them', '特に何も。家でゆっくりします。', 'Nothing much. Just relaxing at home.', '별거 없어요. 집에서 쉬려고요.', '没什么，在家休息。'],
+          ['been-busy', 'me', '最近忙しいですか？', 'Have you been busy lately?', '요즘 바빠요?', '最近忙吗？'],
+          ['so-so', 'them', 'まあまあです。', 'So-so.', '그냥 그래요.', '还行吧。'],
+          ['had-lunch', 'me', 'お昼もう食べましたか？', 'Have you had lunch yet?', '점심 먹었어요?', '你吃午饭了吗？'],
+          ['same-here', 'them', '私もです。', 'Same here.', '저도요.', '我也是。'],
+        ]) },
+      { id: 'directions', title: '道案内', lang: 'en', tip: '「まっすぐ」「右」「左」「〜の隣」の4つで、ほとんどの道案内ができます。指さしも使いましょう。',
+        phrases: P([
+          ['get-to-station', 'me', 'すみません、駅へはどう行けばいいですか？', 'Excuse me, how do I get to the station?', '실례지만, 역에 어떻게 가요?', '请问，去车站怎么走？'],
+          ['go-straight', 'me', 'この道をまっすぐ行ってください。', 'Go straight down this street.', '이 길로 쭉 가세요.', '沿着这条路一直走。'],
+          ['turn-right', 'me', '2つ目の角を右に曲がってください。', 'Turn right at the second corner.', '두 번째 모퉁이에서 오른쪽으로 가세요.', '在第二个路口右转。'],
+          ['on-left', 'me', '左側にあります。', "It's on your left.", '왼쪽에 있어요.', '在左边。'],
+          ['next-to', 'me', 'コンビニの隣です。', "It's next to the convenience store.", '편의점 옆이에요.', '在便利店旁边。'],
+          ['how-long-walk', 'them', '歩いて何分くらいですか？', 'How long does it take on foot?', '걸어서 몇 분 걸려요?', '走路要几分钟？'],
+          ['five-minutes', 'me', '歩いて5分くらいです。', 'About five minutes on foot.', '걸어서 오 분 정도예요.', '走路五分钟左右。'],
+          ['take-you', 'me', 'そこまで一緒に行きますよ。', "I'll take you there.", '제가 거기까지 같이 갈게요.', '我带你去吧。'],
+        ]) },
+      { id: 'daily-life', title: '毎日の暮らし', lang: 'en', tip: '毎日くり返す言葉ほど、早く口になじみます。出かけるとき・帰ったとき・お店で、声に出してみましょう。',
+        phrases: P([
+          ['heading-out', 'me', '行ってきます。', "I'm heading out.", '다녀오겠습니다.', '我出门了。'],
+          ['im-home', 'me', 'ただいま。', "I'm home!", '다녀왔습니다!', '我回来了！'],
+          ['on-my-way', 'me', '今向かっています。', "I'm on my way.", '지금 가고 있어요.', '我在路上了。'],
+          ['running-late', 'me', '少し遅れます。', "I'm running a little late.", '조금 늦을 것 같아요.', '我会晚一点到。'],
+          ['no-bag', 'me', '袋はいりません。', "I don't need a bag.", '봉투는 괜찮아요.', '不用袋子。'],
+          ['heat-it', 'them', '温めますか？', 'Would you like it heated?', '데워 드릴까요?', '要加热吗？'],
+          ['dinner', 'me', '晩ごはん、何にする？', 'What do you want for dinner?', '저녁 뭐 먹을까?', '晚饭吃什么？'],
+          ['see-you-tomorrow', 'me', 'また明日。', 'See you tomorrow!', '내일 봐요!', '明天见！'],
+        ]) },
+      { id: 'handy', title: 'いつも使うひとこと', lang: 'en', tip: '短くて何度も使う言葉。会話のつなぎに入れていると、自然に覚えます。',
+        phrases: P([
+          ['no-worries', 'me', '気にしないで。', 'No worries.', '신경 쓰지 마세요.', '别在意。'],
+          ['let-me-check', 'me', '確認しますね。', 'Let me check.', '확인해 볼게요.', '我确认一下。'],
+          ['almost-done', 'me', 'もうすぐ終わります。', "I'm almost done.", '거의 다 했어요.', '快好了。'],
+          ['take-time', 'me', '急がなくていいですよ。', 'Take your time.', '천천히 하세요.', '慢慢来。'],
+          ['good-job', 'me', 'お疲れさま！', 'Good job!', '수고하셨어요!', '辛苦了！'],
+          ['thanks-anyway', 'me', 'とにかく、ありがとう。', 'Thanks anyway.', '아무튼 고마워요.', '还是谢谢你。'],
+          ['depends', 'me', '場合によるね。', 'It depends.', '경우에 따라 달라요.', '看情况。'],
+          ['hold-on', 'me', 'ちょっと待って。', 'Hold on a sec.', '잠깐만요.', '等一下。'],
+          ['makes-sense', 'me', 'なるほど、わかる。', 'That makes sense.', '그렇네요, 이해돼요.', '有道理。'],
+        ]) },
+    ],
+  },
   {
     id: 'travel', title: '旅行編', role: 'あなたは旅行者', icon: '🧳',
     scenes: [

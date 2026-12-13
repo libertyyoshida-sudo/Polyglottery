@@ -2,7 +2,13 @@
 //  - 韓国語: ハングルをカタカナにする。文字どおりではなく、実際に聞こえる音に近づける
 //    （連音化・鼻音化・激音化・ㅎの弱化と脱落・流音化・口蓋音化・濃音）。あくまで目安
 //  - 中国語: ピンイン（声調記号つき）。文ごとに手で付けた表（tl/zh-pinyin.js）を引く
+//  - 英語: 発音記号と、音のつながりを反映したカタカナ。文ごとに手で付けた表（tl/en-reading.js）を引く
+//  - ヒンディー語・ベンガル語: カタカナ（reading-indic.js）、ミャンマー語: カタカナ（reading-my.js）
 import { PINYIN } from './tl/zh-pinyin.js';
+import { indicToKana } from './reading-indic.js';
+import { burmeseToKana } from './reading-my.js';
+import { EN_READING } from './tl/en-reading.js';
+import { PHRASES, buildUp } from './phrases.js';
 
 // ---- 韓国語 → カタカナ ----
 
@@ -54,7 +60,7 @@ function kana(c, v) {
   // w で始まる母音（ㅘ ㅝ ㅙ ㅞ ㅚ ㅟ）
   const base = v[1];
   if (!c) return { a: 'ワ', i: 'ウィ', e: 'ウェ', o: 'ウォ' }[base];
-  if (base === 'e' && (c === 'ch' || c === 'j' || c === 's')) return row[3]; // 죄송 → チェソン
+  if (base === 'e' && ['ch', 'j', 's', 'b', 'p', 'pp', 'm'].includes(c)) return row[3]; // 죄송 → チェソン、뵙겠습니다 → ペプケッスムニダ
   const u = row[2];
   return (c === 'h' ? 'フ' : u) + SMALL_W[base];
 }
@@ -153,6 +159,28 @@ export function hangulToKana(text) {
 export function readingOf(text, lang) {
   if (lang === 'ko') return /[가-힣]/.test(text) ? hangulToKana(text) : '';
   if (lang === 'zh') return pinyinOf(text);
+  if (lang === 'en') return englishOf(text);
+  if (lang === 'hi') return /[\u0900-\u097F]/.test(text) ? indicToKana(text, 'hi') : '';
+  if (lang === 'bn') return /[\u0980-\u09FF]/.test(text) ? indicToKana(text, 'bn') : '';
+  if (lang === 'my') return /[\u1000-\u109F]/.test(text) ? burmeseToKana(text) : '';
+  return '';
+}
+
+/**
+ * 英語の読み方。「/発音記号/」と「カタカナ」を改行でつなぐ。
+ * 表にない文は、99フレーズを後ろから積み上げた途中の文なら、その分のかたまりだけを返す。
+ */
+function englishOf(text) {
+  const t = text.trim();
+  const pick = (entry, n) => {
+    const part = (s) => s.split(' | ').slice(-n).join(' ');
+    return `/${part(entry[0])}/\n${part(entry[1])}`;
+  };
+  if (EN_READING[t]) return pick(EN_READING[t], Infinity);
+  for (const p of PHRASES) {
+    const i = buildUp(p.chunks).indexOf(t);
+    if (i >= 0 && EN_READING[p.en]) return pick(EN_READING[p.en], i + 1);
+  }
   return '';
 }
 
@@ -179,4 +207,4 @@ function pinyinOf(text) {
 }
 
 /** 読み方を付ける言語 */
-export const READING_LANGS = { ko: 'カタカナ（目安）', zh: 'ピンイン' };
+export const READING_LANGS = { en: '発音記号・カタカナ', ko: 'カタカナ（目安）', zh: 'ピンイン', hi: 'カタカナ（目安）', bn: 'カタカナ（目安）', my: 'カタカナ（目安）' };

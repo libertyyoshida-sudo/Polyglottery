@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { hangulToKana, readingOf } from '../site/js/reading.js';
 import { PHRASES, chunksOf, buildUp } from '../site/js/phrases.js';
+import { EN_READING } from '../site/js/tl/en-reading.js';
+import { PASSAGES } from '../site/js/data.js';
 import { PINYIN } from '../site/js/tl/zh-pinyin.js';
 import { TL } from '../site/js/tl/index.js';
 import { SCENE_PACKS } from '../site/js/scenes.js';
@@ -59,7 +61,7 @@ test('中国語: すべての文にピンインがあり、漢字（と数字）
   assert.ok(PINYIN[CHARACTER_BY_ID.xiaoyu.hello], 'なかまのあいさつにも');
 });
 
-test('読み方を付けない言語は空', () => {
+test('読み方を付けない言語・表にない文は空', () => {
   assert.equal(readingOf('Hello', 'en'), '');
   assert.equal(readingOf('Hola', 'es'), '');
   assert.equal(readingOf('知らない文', 'zh'), '');
@@ -81,5 +83,67 @@ test('中国語: 練習で積み上げる途中の文にもピンインが付く
     for (const line of buildUp(chunksOf(p, 'zh'))) {
       assert.ok(readingOf(line, 'zh'), `${p.id}: ${line}`);
     }
+  }
+});
+
+test('ヒンディー語・ベンガル語: かくれ母音を落とし、同じ子音の重なりは ッ', () => {
+  assert.equal(readingOf('नमस्ते! आप कैसे हैं?', 'hi'), 'ナマステー! アープ ケーセー ヘーン?');
+  assert.equal(readingOf('धन्यवाद।', 'hi'), 'ダンニャワード。');
+  assert.equal(readingOf('आपका मतलब क्या है?', 'hi'), 'アープカー マトラブ キャー ヘー?');
+  assert.equal(readingOf('अच्छा।', 'hi'), 'アッチャー。');
+  assert.equal(readingOf('मैं एक दफ़्तर में काम करता हूँ।', 'hi'), 'メーン エーク ダフタル メーン カーム カルター フーン。');
+  assert.equal(readingOf('কেমন আছেন?', 'bn'), 'ケモン アチェン?');
+  assert.equal(readingOf('ধন্যবাদ।', 'bn'), 'ドンノバド。');
+  assert.equal(readingOf('সমস্যা নেই।', 'bn'), 'ショモッシャ ネイ。');
+  assert.equal(readingOf('আমি বুঝতে পারছি না।', 'bn'), 'アミ ブジテ パルチ ナ。');
+  assert.equal(readingOf('একটু আস্তে বলবেন?', 'bn'), 'エクトゥ アステ ボルベン?');
+  // 動詞の過去・未来の形は語末を オ と読む。র と ল は別の音なので ッ にしない
+  assert.equal(readingOf('খুব ভালো ছিল!', 'bn'), 'クブ バロ チロ!');
+  assert.equal(readingOf('আমি এটা নেব।', 'bn'), 'アミ エタ ネボ。');
+  assert.equal(readingOf('ভালো লাগল।', 'bn'), 'バロ ラグロ。');
+  assert.equal(readingOf('আপনি কী করলেন?', 'bn'), 'アプニ キ コルレン?');
+});
+
+test('ミャンマー語: 末子音・介音・語のあとの濁り', () => {
+  assert.equal(readingOf('မင်္ဂလာပါ။ နေကောင်းလား။', 'my'), 'ミンガラーバー。 ネーガウンラー。');
+  assert.equal(readingOf('ကျေးဇူးတင်ပါတယ်။', 'my'), 'チェーズーティンバーデー。');
+  assert.equal(readingOf('နားမလည်ပါဘူး။', 'my'), 'ナーマレーバーブー。');
+  assert.equal(readingOf('ကျွန်တော်လည်းပဲ။', 'my'), 'チャノーレーベー。');
+  assert.equal(readingOf('ဝတ်ကြည့်လို့ ရမလား။', 'my'), 'ワッチロ ヤマラー。');
+  assert.equal(readingOf('ဖြည်းဖြည်း ပြောပေးပါလား။', 'my'), 'ピェーピェー ピョーベーバーラー。');
+});
+
+test('ヒンディー語・ベンガル語・ミャンマー語: すべての文に読み方があり、元の文字が残らない', () => {
+  const script = { hi: /[ऀ-ॣ०-ॿ]/u, bn: /[ঀ-৿]/u, my: /[က-႟]/u };
+  for (const lang of ['hi', 'bn', 'my']) {
+    for (const text of [...Object.values(TL[lang].TEXT), ...TL[lang].PASSAGE]) {
+      const r = readingOf(text, lang);
+      assert.ok(r, `${lang}: ${text}`);
+      assert.ok(!script[lang].test(r) && !r.includes('undefined'), `${lang}: ${text} → ${r}`);
+      for (const line of buildUp(text.split(' '))) assert.ok(readingOf(line, lang), `${lang}: ${line}`);
+    }
+  }
+});
+
+test('英語: 発音記号と、音のつながりを反映したカタカナの2行', () => {
+  assert.equal(readingOf('How do you say this in English?', 'en'), '/haʊɾəjə seɪ ðɪs ɪ‿ˈnɪŋɡlɪʃ/\nハウダユ セイディス イニングリッシュ？');
+  assert.equal(readingOf('in English?', 'en'), '/ɪ‿ˈnɪŋɡlɪʃ/\nイニングリッシュ？');
+  assert.equal(readingOf('I got it.', 'en'), '/aɪ ˈɡɑ‿ɾɪ(t)/\nアイ ガリッ');
+});
+
+test('英語: 99フレーズ・会話集・多読のすべてに読み方があり、かたまりの数が合う', () => {
+  for (const p of PHRASES) {
+    const e = EN_READING[p.en];
+    assert.ok(e, p.en);
+    assert.equal(p.chunks.join(' '), p.en, `チャンクと文: ${p.id}`);
+    assert.equal(e[0].split(' | ').length, p.chunks.length, `発音記号のかたまり: ${p.en}`);
+    assert.equal(e[1].split(' | ').length, p.chunks.length, `カタカナのかたまり: ${p.en}`);
+    for (const line of buildUp(p.chunks)) assert.match(readingOf(line, 'en'), /^\/.+\/\n.+$/u, line);
+  }
+  const lines = [...PASSAGES.en];
+  for (const pk of SCENE_PACKS) for (const sc of pk.scenes) for (const ph of sc.phrases) lines.push(ph.en);
+  for (const en of lines) {
+    const r = readingOf(en, 'en');
+    assert.match(r, /^\/[^|a-zA-Z]*[a-zæðŋɑɔəɚɛɪʃʊʌʒθ][^|]*\/\n[^|a-zA-Z]+$/u, `${en} → ${r}`);
   }
 });
