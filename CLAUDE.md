@@ -23,7 +23,7 @@
 ## 構成
 
 - `site/` — GitHub Pages で配信する静的ファイル（ビルドなし・依存ゼロ）
-  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/tl/` 各言語の訳 / `js/languages.js` 言語の情報と順番の点数（純粋関数） / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/plans.js` 料金プランとAIコスト見積もり（純粋関数） / `js/aidemo.js` AI会話お試しの台本 / `js/scenes.js` シーン別の会話集（日常編・旅行編・バイト編） / `js/scripts.js` 文字の書き順（筆の通り道）と読み方 / `js/numbers.js` 数字・お金・計算の読み方（純粋関数） / `js/reading.js` 読み方（英語の発音記号とカタカナ `js/tl/en-reading.js`・韓国語のカタカナ・中国語のピンイン `js/tl/zh-pinyin.js`・ヒンディー語/ベンガル語 `js/reading-indic.js`・ミャンマー語 `js/reading-my.js`） / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
+  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/tl/` 各言語の訳 / `js/languages.js` 言語の情報と順番の点数（純粋関数） / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/plans.js` 料金プランとAIコスト見積もり（純粋関数） / `js/aidemo.js` AI会話お試しの台本 / `js/scenes.js` シーン別の会話集（日常編・旅行編・バイト編） / `js/scripts.js` 文字の書き順（筆の通り道）と読み方 / `js/letter-tips.js` 文字の覚え方・読み方のコツとハングルの組み立て（純粋関数） / `js/numbers.js` 数字・お金・計算の読み方（純粋関数） / `js/reading.js` 読み方（英語の発音記号とカタカナ `js/tl/en-reading.js`・韓国語のカタカナ・中国語のピンイン `js/tl/zh-pinyin.js`・ヒンディー語/ベンガル語 `js/reading-indic.js`・ミャンマー語 `js/reading-my.js`） / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
   - インラインstyle属性はCSPで弾かれる。動的な値は `el.style.setProperty('--x', …)` でCSS変数に渡す
 - `tests/` — `node:test` の単体テスト（純粋関数が対象）
 - `templates/worker-neon-api/` — 他のアプリでも使う API のひな形（private リポジトリにコピーして使う）。ここでは秘密を置かず、本番に向けたコマンドを実行しない。テストは `cd templates/worker-neon-api && npm test`

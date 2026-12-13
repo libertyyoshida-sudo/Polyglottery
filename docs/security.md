@@ -17,7 +17,7 @@
 
 - **CSP**（`site/index.html` の meta）: `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'`。外部通信・インラインスクリプト・外部CDNを禁止。
   - GitHub Pages はHTTPヘッダーを設定できないため `frame-ancestors`（クリックジャッキング対策）は効かない。モックはログインも操作の重みもないので許容し、フェーズ2の Cloudflare Pages では `_headers` で `frame-ancestors 'none'`、HSTS、`X-Content-Type-Options` 等を付ける。
-- **URLの値は検証する。** 会話集（`#/scenes/…`）と文字の書き方（`#/letters/<種類>/<番号>`）は、自分のデータにあるキーと範囲内の整数だけを受け付ける（`findScene`・`findLetter`）。SVG も `createElementNS` と `textContent` で作る。
+- **URLの値は検証する。** 会話集（`#/scenes/…`）と文字の書き方（`#/letters/<種類>/<番号>`・`#/letters/<種類>/tips`）は、自分のデータにあるキーと範囲内の整数だけを受け付ける（`findScene`・`findLetter`）。SVG も `createElementNS` と `textContent` で作る。 ハングルの組み立て体験はボタンで選ぶだけで、自由入力も保存もしない。
 - **数字の入力欄**（`#/numbers`）は 0〜99,999 の数字・カンマ・全角数字・末尾の「円」だけを受け付け（`parseAmount`）、保存も送信もしない。
 - **DOMへの文字列挿入は `textContent` のみ。** `innerHTML`・`eval`・`document.write`・外部URLの読み込みは `scripts/check-static.mjs` がCIで拒否する。
 - **保存データは信頼できない入力として扱う。** `store.js` で型・範囲・長さを検証し、`__proto__` 等のキーも弾く（テストあり）。
