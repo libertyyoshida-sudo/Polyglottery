@@ -23,12 +23,12 @@
 ## 構成
 
 - `site/` — GitHub Pages で配信する静的ファイル（ビルドなし・依存ゼロ）
-  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/tl/` 各言語の訳 / `js/languages.js` 言語の情報と順番の点数（純粋関数） / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
+  - `js/app.js` UIのみ / `js/srs.js` `js/plan.js` `js/game.js` 純粋関数 / `js/store.js` 保存と検証 / `js/phrases.js` 99フレーズ / `js/tl/` 各言語の訳 / `js/languages.js` 言語の情報と順番の点数（純粋関数） / `js/recommend.js` 診断とおすすめ（純粋関数） / `js/plans.js` 料金プランとAIコスト見積もり（純粋関数） / `js/aidemo.js` AI会話お試しの台本 / `js/data.js` 多読素材 / `js/characters.js` なかまと声 / `js/avatar.js` SVG描画
   - インラインstyle属性はCSPで弾かれる。動的な値は `el.style.setProperty('--x', …)` でCSS変数に渡す
 - `tests/` — `node:test` の単体テスト（純粋関数が対象）
 - `scripts/check-static.mjs` — 禁止APIと秘密情報の検出
 - `docs/` — 設計。必要なときだけ読む:
-  - `architecture.md` 構成・データモデル・ログイン設計 / `security.md` 脅威と対策 / `dev-workflow.md` 開発ループ / `decisions.md` 決定記録 / `api.md` API契約 / `specs/` 機能仕様
+  - `architecture.md` 構成・データモデル・ログイン設計 / `security.md` 脅威と対策 / `dev-workflow.md` 開発ループ / `decisions.md` 決定記録 / `pricing.md` 料金プラン・AIコスト・乱用対策 / `api.md` API契約 / `specs/` 機能仕様
 
 ## 進め方
 
