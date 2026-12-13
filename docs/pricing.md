@@ -22,12 +22,11 @@
 ## 2. 仕組み（AI会話）
 
 ```
-ブラウザ ──(Cookie セッション・Turnstile)──▶ API（Render, private）──▶ Cloudflare AI Gateway ──▶ Workers AI
+ブラウザ ──(Bearer JWT・Turnstile)──▶ API（Cloudflare Worker, private）──AI バインディング──▶ Workers AI
                                               │ 回数・予算を数える（Neon）
 ```
 
-- **フロントに秘密鍵を置かない。** Workers AI を呼ぶのは private の API だけ。Cloudflare の API トークンは「Workers AI のみ」に権限を絞り、Render の環境変数（シークレット）に置く。このリポジトリにもブラウザにも出さない。
-- 代わりの案として、Cloudflare Worker の AI バインディングを使えばトークン自体が要らない。API と Worker の間の認証を足す必要があるので、本番の構成を決めるときに比べる。
+- **フロントに秘密鍵を置かない。** Workers AI を呼ぶのは private の API（Worker）だけ。AI バインディングで呼ぶので、Cloudflare の API トークン自体が要らない（ADR-013）。
 - 使うモデル（候補）:
   - 会話: `llama-3.1-8b-instruct-fp8-fast` か `qwen3-30b-a3b-fp8`。安くて速い。多言語の質を比べて選ぶ。
   - 聞き取り: `whisper-large-v3-turbo`

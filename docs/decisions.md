@@ -13,7 +13,7 @@
 - 理由: モック段階はサプライチェーン攻撃面・CI時間・学習コストをゼロにできる。純粋関数（srs/plan/store）とテストはそのまま TypeScript に移せる。
 - 移行のきっかけ: 画面が5つを超える、または IndexedDB・PWA（Service Worker）を入れるとき。
 
-## ADR-003 ログインはAPI側で処理するBFF方式、独自ドメイン必須（2026-12-12）
+## ADR-003 ログインはAPI側で処理するBFF方式、独自ドメイン必須（2026-12-12）【ADR-013 で置換済み】
 
 - 決定: Google OIDC（Authorization Code + PKCE）をAPIが処理し、ブラウザには HttpOnly Cookie だけを渡す。フロントは `app.<domain>`、APIは `api.<domain>`。
 - 理由: トークンをブラウザのストレージに置かない（XSSで盗めない）。`github.io` と `onrender.com` の組み合わせではCookieがサードパーティ扱いになり動かない。
@@ -74,3 +74,12 @@
 - 決定: フリーでも AI会話を1日5往復までお試しできる。AI は Cloudflare Workers AI（1日10,000 neurons の無料枠）を private の API から呼ぶ。お試しには、利用者ごとの上限と全体の1日予算（無料枠の8割）をかける。
 - 理由: 「話して通じる」体験を最初に味わってもらうことが、続ける理由になる。AI の原価は1往復0.0002ドル未満と小さいので、乱用さえ防げば、無料で出しても予算の中に収まる。
 - 守ること: 秘密鍵（Cloudflare の API トークンなど）は private の API の環境変数にだけ置く。フロントは AI を直接呼ばない。モックは外部通信をしないので、AI会話は台本で動くデモにする。
+
+## ADR-013 API は Cloudflare Workers＋Neon＋Neon Auth、フロントと同じURLで出す（2026-12-13）
+
+- 決定: `polyglottery-api` は Cloudflare Workers で動かし、フロント（`dist/`）・Neon Auth の中継（`/neondb/auth/*`）・API（`/v1/*`）を1つのURLから出す。DB は Neon、ログインは Neon Auth（Google）、AI は Workers AI のバインディング。ひな形は `templates/worker-neon-api/`。ADR-003（Render＋自前のOIDC＋独自ドメイン必須）を置き換える。
+- 理由: conditioning・swfuji で実際に動いている形で、同じ仕組みを他のアプリにも使い回せる。同じURLなのでCookieがファーストパーティになり、独自ドメインを待たずにログインを始められる。Google のトークン交換やセッション管理を自前で書かずに済み、秘密情報も減る（AI のトークンが不要）。
+- 変わること: API の認証は Cookie セッションではなく、Neon Auth の短命 JWT を `Authorization: Bearer` で送る。JWT はフロントのメモリだけに置き、localStorage には保存しない。Neon Auth のセッションCookie自体は HttpOnly。CSRF は「API は同じオリジンだけ（他の Origin は 403）＋Bearer」で防ぐ。
+- 変わらないこと: 権限はサーバー（DB 関数）で判定、ユーザーIDはトークンから決める、秘密は private リポジトリと各サービスのシークレットだけ、GitHub Pages のモックは外部通信なし。
+- Render: 使わない。長時間の処理が必要になったら Worker の裏に別サービスとして足す。
+- 確認が要ること: Google ログインを中継越しに通す流れは未確認（backend-tasks.md の T2）。失敗したら、この ADR を見直す。

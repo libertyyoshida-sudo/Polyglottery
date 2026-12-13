@@ -29,13 +29,13 @@
 
 | 領域 | 対策 |
 |---|---|
-| 秘密情報 | Render・Neon の環境変数にのみ保管。リポジトリ・ログ・エラーメッセージに出さない。90日ごとにローテーション。開発者端末では `.env` を使い、Claude Code から読めないよう deny 設定 |
-| 認証 | Google OIDC（Authorization Code + PKCE + state + nonce）。ID Token の `iss`・`aud`・`exp`・`nonce`・`email_verified` を検証。トークンはブラウザに渡さない |
-| セッション | `__Host-` 接頭辞の HttpOnly・Secure・SameSite=Lax Cookie。DBにはハッシュのみ。ログアウト・権限変更で失効 |
-| 認可 | すべてのクエリで `user_id` をセッションから取得（リクエストのIDを信用しない）。Neon の Row Level Security を二重の防御として有効化 |
-| DB | アプリ用ロールは最小権限（DDL不可）、マイグレーション用ロールを分離。`sslmode=require`。PR検証は Neon ブランチ（本番データをコピーしない） |
+| 秘密情報 | Worker のシークレット（`DATABASE_URL`）と GitHub Actions のシークレット（Neon 所有者・Cloudflare トークン）にのみ保管。リポジトリ・ログ・エラーメッセージに出さない。90日ごとにローテーション。開発者端末では `.env` を使い、Claude Code から読めないよう deny 設定 |
+| 認証 | Neon Auth（Google）。Worker が JWT を JWKS で検証（署名・`iss`・`aud`・`exp`・アルゴリズム）し、`emailVerified` が true のときだけ通す。トークン内の role は使わない |
+| セッション | Neon Auth のセッションCookie（HttpOnly、中継で Domain を外して同一オリジンに限定）。API 用の JWT は短命でメモリだけに置く（localStorage 禁止） |
+| 認可 | ユーザーIDは検証済みトークンから決め、`api.*` 関数（SECURITY DEFINER）の第1引数で渡す。関数が毎回 本人・状態・権限を判定。実行時ロールは表を直接読めない |
+| DB | 実行時は `app_api`（関数の実行だけ）。所有者ロールは CI のマイグレーションでだけ使う。開発は Neon の `dev` ブランチ（本番データをコピーしない） |
 | 入力 | すべての入力をスキーマ検証（例: zod）。サイズ上限。SQLはパラメータ化のみ |
-| CORS・CSRF | CORS は `https://app.<domain>` のみ許可。状態変更は POST/PUT/DELETE かつ `Origin` 照合 |
+| CORS・CSRF | CORS は開けない。API は同じオリジンからだけ（他の `Origin` は 403）。認証は Bearer なので Cookie 起因の CSRF は起きない。Neon Auth の中継も Origin を照合 |
 | 通信・ヘッダー | HTTPSのみ、HSTS（preload）、CSP、`X-Content-Type-Options: nosniff`、`Referrer-Policy: no-referrer`、`Permissions-Policy` でマイク等を必要画面に限定 |
 | 乱用・費用 | Cloudflare WAF（マネージドルール）、レート制限（IP・ユーザー別）、AI系エンドポイントに Turnstile、ユーザー別の日次トークン上限、Anthropic・音声APIのコンソールで予算上限とアラート |
 | 生成AI | ユーザー入力はシステムプロンプトと分離し、長さ上限を設ける。出力はテキストとして表示（HTMLとして解釈しない）。ツール実行権限を持たせない |
@@ -44,7 +44,7 @@
 
 ### AI会話（フェーズ2）
 
-- AI（Cloudflare Workers AI）は private の API からだけ呼ぶ。API トークンは「Workers AI のみ」の権限にして、Render のシークレットに置く。フロントとこのリポジトリには置かない。
+- AI（Cloudflare Workers AI）は private の API（Worker）からだけ、AI バインディングで呼ぶ。API トークンは不要。フロントは AI を直接呼ばない。
 - 乱用対策（ログイン必須・Turnstile・1人あたりの上限・全体の1日予算・入力の長さ・レート制限・Llama Guard）は `docs/pricing.md` 4章にまとめる。
 - AIへの指示はサーバー側で固定し、利用者の入力は「会話の発言」としてだけ渡す（プロンプトインジェクション対策）。会話の本文は、利用者が保存を選んだときだけ残す。
 
@@ -60,7 +60,7 @@
 - [ ] Settings → Pages: Source を **GitHub Actions** に
 - [ ] Settings → Environments → `github-pages`: デプロイ元を `main` のみに制限
 
-private API リポジトリでも同じルールを適用し、加えて Render のデプロイは `main` のみ、Neon の本番ブランチは保護する。
+private API リポジトリでも同じルールを適用し、加えて Worker のデプロイは `main` のみ（GitHub の `production` 環境）、Neon の本番ブランチは保護する。
 
 ## 5. 個人情報・未成年
 
