@@ -5,8 +5,18 @@ import { buildMenu, STEP_LABELS, dayKey, streak, estimatedCoverage } from './pla
 import { load, save, emptyState } from './store.js';
 
 const root = document.getElementById('app');
-let state = load(window.localStorage);
-const persist = () => save(window.localStorage, state);
+// localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
+function getStorage() {
+  try {
+    return window.localStorage;
+  } catch {
+    const mem = new Map();
+    return { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, String(v)) };
+  }
+}
+const storage = getStorage();
+let state = load(storage);
+const persist = () => save(storage, state);
 
 // ---- DOM helper ----
 function h(tag, props = {}, ...children) {
