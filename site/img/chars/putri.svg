@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="プトリ">
+<defs><filter id="paper"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0.3  0 0 0 0 0.2  0 0 0 0 0.1  0 0 0 0.09 0"/></filter></defs>
+<rect width="200" height="200" fill="#fbd48c"/>
+<circle cx="160" cy="40" r="46" fill="#f9c159" opacity="0.6"/>
+<path d="M50 96C46 44 154 44 150 96L158 182C142 190 128 184 124 172L124 120H76L76 172C72 184 58 190 42 182Z" fill="#121212" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M28 200C32 164 62 150 100 150C138 150 168 164 172 200Z" fill="#ffffff" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M84 150L100 174L116 150" fill="#ebebeb" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M88 126V154Q100 162 112 154V126Z" fill="#b18864" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="59" cy="106" rx="8" ry="11" fill="#c99a72" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="141" cy="106" rx="8" ry="11" fill="#c99a72" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M60 98C60 58 140 58 140 98C140 132 122 152 100 152C78 152 60 132 60 98Z" fill="#c99a72" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M58 102C54 62 82 50 100 50C124 50 148 64 142 102C132 82 116 74 100 72C88 82 72 90 58 102Z" fill="#121212" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M70 88Q80 82 90 87M110 87Q120 82 130 88" fill="none" stroke="#101010" stroke-width="3.4" stroke-linecap="round"/>
+<path d="M72 102Q80 94 88 102M112 102Q120 94 128 102" fill="none" stroke="#3a2a22" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M100 106Q96 116 102 118" fill="none" stroke="#3a2a22" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/>
+<ellipse cx="72" cy="118" rx="8" ry="5" fill="#ff7b8a" opacity="0.35"/><ellipse cx="128" cy="118" rx="8" ry="5" fill="#ff7b8a" opacity="0.35"/>
+<path d="M82 124Q100 146 118 124Z" fill="#7a2833" stroke="#3a2a22" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M85 125Q100 129 115 125L114 129Q100 132 86 129Z" fill="#fff"/>
+<ellipse cx="100" cy="137" rx="8" ry="4" fill="#e66a7a"/>
+
+<rect width="200" height="200" filter="url(#paper)"/>
+</svg>

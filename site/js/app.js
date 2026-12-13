@@ -40,6 +40,7 @@ function h(tag, props = {}, ...children) {
 }
 const root = document.getElementById('app');
 function render(...nodes) {
+  root.setAttribute('data-ready', '1');
   root.replaceChildren(...nodes.filter(Boolean));
   updateTopbar();
   window.scrollTo(0, 0);
@@ -115,10 +116,25 @@ function gain(n, anchor) {
   return levelInfo(state.xp).level > before;
 }
 
-function bubble(ch, text, { size = 56, mood } = {}) {
-  const say = h('p', { class: 'bubble-text' }, text);
-  const node = h('div', { class: 'speaker' }, avatar(ch, { size, mood }), h('div', { class: 'bubble' }, h('span', { class: 'bubble-name' }, ch.name), say));
-  return { node, say };
+/**
+ * キャラの吹き出し。text は日本語の文、または [易しい英語, 日本語訳]。英語はタップでキャラの声で聞ける。
+ * 戻り値の set() で中身を差し替える。
+ */
+function bubble(ch, text, { size = 56 } = {}) {
+  const body = h('div', { class: 'bubble-body' });
+  const set = (t) => {
+    if (Array.isArray(t)) {
+      const [en, ja] = t;
+      body.replaceChildren(
+        h('button', { type: 'button', class: 'bubble-en', lang: 'en', disabled: !canSpeak, 'aria-label': `${en}（タップで${ch.name}の声）`, onclick: () => speakAs(ch, en) }, en),
+        h('span', { class: 'bubble-ja' }, ja));
+    } else {
+      body.replaceChildren(h('p', { class: 'bubble-text' }, t));
+    }
+  };
+  set(text);
+  const node = h('div', { class: 'speaker' }, avatar(ch, { size }), h('div', { class: 'bubble' }, h('span', { class: 'bubble-name' }, ch.name), body));
+  return { node, set };
 }
 
 // ================= 画面 =================
@@ -126,9 +142,11 @@ function bubble(ch, text, { size = 56, mood } = {}) {
 function greeting() {
   const hr = new Date().getHours();
   const s = streak(state.days, new Date());
-  if (state.days.includes(today())) return '今日もおつかれさま！もう1周いく？';
-  if (s > 0) return `連続${s}日！今日も5分だけでもやろう。`;
-  return hr < 11 ? 'おはよう！朝の5分から始めよう。' : hr < 18 ? 'こんにちは！ちょっとだけ練習しよう。' : 'こんばんは！寝る前の5分、いいね。';
+  if (state.days.includes(today())) return ['Great work today! One more round?', '今日もおつかれさま！もう1周いく？'];
+  if (s > 0) return [`${s}-day streak! Just 5 minutes today?`, `連続${s}日！今日も5分だけやろう。`];
+  return hr < 11 ? ["Good morning! Let's start with 5 minutes.", 'おはよう！朝の5分から始めよう。']
+    : hr < 18 ? ["Hi! Let's practice a little.", 'こんにちは！ちょっとだけ練習しよう。']
+      : ['Good evening! 5 minutes before bed?', 'こんばんは！寝る前の5分、どう？'];
 }
 
 function home() {
@@ -149,7 +167,7 @@ function home() {
       h('div', { class: 'langs', role: 'radiogroup', 'aria-label': '学習する言語' },
         Object.entries(LANGS).map(([code, { label }]) =>
           h('button', { type: 'button', role: 'radio', 'aria-checked': String(state.lang === code), class: 'seg', onclick: () => { state.lang = code; persist(); home(); } }, label))),
-      bubble(p, greeting(), { size: 88 }).node,
+      bubble(p, greeting(), { size: 96 }).node,
       h('div', { class: 'hero-meta' },
         h('span', { class: 'chip' }, `${p.city}・${p.accent}`),
         playBtn(p, p.hello, {}, `▶ ${p.name}のあいさつ`),
@@ -297,7 +315,7 @@ function drawResult(visible) {
   const c = CHARACTER_BY_ID[id];
   render(h('section', { class: 'panel center reveal' }, confetti(),
     h('p', { class: 'eyebrow' }, 'NEW なかま！'),
-    avatar(c, { size: 128, mood: 'wow' }),
+    avatar(c, { size: 160 }),
     h('h2', {}, c.name), h('p', { class: 'chip' }, `${LANGS[c.lang].label}・${c.accent}`), h('p', { class: 'intro' }, c.intro),
     h('div', { class: 'row center-row' },
       playBtn(c, c.hello, {}, '▶ あいさつを聞く'),
@@ -369,13 +387,13 @@ function srsStep() {
   const showCard = () => {
     if (session !== mine) return; // 練習をやめた・別の練習を始めた後の遅延呼び出しは無視
     if (pos >= queue.length) {
-      const b = bubble(p, queue.length ? `${queue.length}枚クリア！次に進もう。` : '今日の復習はもう終わってるよ！次に進もう。', { mood: 'wow' });
+      const b = bubble(p, queue.length ? cheer(p, 'good', rng) : '今日の復習はもう終わってるよ！次に進もう。');
       render(...sessionFrame(h('section', { class: 'panel center' }, b.node, btn('つづける', nextStep, 'big'))));
       return;
     }
     const item = byId[queue[pos]];
     const isNew = !cards[item.id];
-    const sp = bubble(p, isNew ? '新しい表現！まず聞いてみて。' : '覚えてるかな？聞いて意味を思い出そう。');
+    const sp = bubble(p, isNew ? ['New phrase! Listen first.', '新しい表現！まず聞いてみて。'] : ['Do you remember this one?', '覚えてるかな？聞いて意味を思い出そう。']);
     const tl = h('p', { class: 'card-text tl', lang: state.lang, hidden: true }, item.text);
     const kana = p.kind === 'katakana' && item.kana ? h('p', { class: 'kana', hidden: true }, item.kana) : null;
     const ja = h('p', { class: 'card-ja', hidden: true }, item.ja);
@@ -389,7 +407,7 @@ function srsStep() {
     const rate = (r) => {
       const now = Date.now();
       cards[item.id] = review(cards[item.id] || newCard(now), r, now);
-      sp.say.textContent = gain(XP[r], card) ? 'レベルアップ！おめでとう！' : cheer(r, rng);
+      sp.set(gain(XP[r], card) ? ['Level up! Congratulations!', 'レベルアップ！おめでとう！'] : cheer(p, r, rng));
       if (r === 'again') queue.push(item.id);
       pos += 1;
       for (const b of ratings.querySelectorAll('button')) b.disabled = true;
@@ -414,7 +432,7 @@ function inputStep() {
   const kanaLines = p.kind === 'katakana' ? PASSAGES.enKana : null;
   const jaLines = lines.map((_, i) => h('span', { class: 'card-ja small', hidden: true }, PASSAGES.ja[i]));
   render(...sessionFrame(
-    bubble(p, '知ってる表現だけでできた短いお話だよ。まず全部聞いてみて！').node,
+    bubble(p, ['Listen to the whole story first.', '知ってる表現だけの短いお話。まず全部聞いてみて！']).node,
     h('section', { class: 'panel' },
       h('div', { class: 'row' },
         btn('🔊 全部聞く', () => speakAs(p, lines.join(' '), { kana: kanaLines && kanaLines.join(' '), rate: 0.9 })),
@@ -444,7 +462,7 @@ function shadowStep() {
       speakAs(c, lines[0], { kana: kanaLines[0], rate: 0.8 });
     } }, avatar(c, { size: 40 }), h('span', {}, c.accent))));
   render(...sessionFrame(
-    bubble(voice, '0.8倍で聞きながら、すぐ後ろについて声に出そう。お手本の声を変えると耳が鍛えられるよ。').node,
+    bubble(voice, ['Listen and say it with me!', '0.8倍で聞きながら、すぐ後ろについて声に出そう。お手本の声を変えると耳が鍛えられるよ。']).node,
     h('section', { class: 'panel' },
       h('h3', {}, 'お手本の声'), chooser,
       h('ul', { class: 'shadow' }, lines.map((l, i) => {
@@ -473,7 +491,7 @@ function outputStep() {
   const prompt = OUTPUT_PROMPTS[new Date().getDate() % OUTPUT_PROMPTS.length];
   const area = h('textarea', { rows: 4, maxlength: 2000, 'aria-label': 'メモ（任意）', placeholder: '言えなかった表現をメモ（任意・この端末にだけ保存）' });
   render(...sessionFrame(
-    bubble(p, '間違えてOK！声に出すことが目的だよ。').node,
+    bubble(p, ["Mistakes are OK. Just say it out loud!", '間違えてOK！声に出すことが目的だよ。']).node,
     h('section', { class: 'panel' }, h('p', { class: 'prompt' }, prompt), area),
     btn('できた！', () => {
       const text = area.value.trim();
@@ -494,7 +512,8 @@ function finish() {
   session = null;
   render(h('section', { class: 'panel center finish' }, confetti(),
     h('p', { class: 'eyebrow' }, `${minutes}分ループ完了`),
-    bubble(p, first ? `連続${streak(state.days, new Date())}日！明日も待ってるね。` : 'もう1周したの？すごい！', { size: 96, mood: 'wow' }).node,
+    bubble(p, cheer(p, 'done', rng), { size: 112 }).node,
+    h('p', { class: 'hint' }, first ? `連続${streak(state.days, new Date())}日！明日も待ってるね。` : 'もう1周したの？すごい！'),
     h('div', { class: 'mini-stats' }, stat('獲得XP', `+${earned}`), stat('レベル', `${levelInfo(state.xp).level}`), stat('くじ', '+1')),
     h('a', { class: 'btn big', href: '#/draw' }, '🎟️ くじを引く'),
     btn('ホームへ', goHome, 'ghost'),

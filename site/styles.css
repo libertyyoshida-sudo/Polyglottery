@@ -93,7 +93,7 @@ h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; }
 .tl { font-weight: 700; }
 .kana { color: var(--brand-dark); font-weight: 700; margin: 0; }
 .small { font-size: .82rem; }
-.avatar { flex: none; display: block; }
+.avatar { flex: none; display: block; border-radius: 22%; border: 2px solid var(--line); background: var(--panel); object-fit: cover; }
 .intro { margin: 0; color: var(--muted); }
 
 /* ボタン: 押し込める立体感 */
@@ -122,6 +122,12 @@ h3 { margin: 0 0 8px; font-size: 1rem; font-weight: 800; }
 .bubble { position: relative; flex: 1; min-width: 0; background: var(--panel); border: 2px solid var(--line); border-radius: 18px 18px 18px 6px; padding: 10px 14px; }
 .bubble-name { display: block; font-size: .72rem; font-weight: 800; color: var(--muted); }
 .bubble-text { margin: 0; font-weight: 700; }
+.bubble-body { display: grid; gap: 2px; }
+.bubble-en { all: unset; cursor: pointer; font-size: 1.15rem; font-weight: 800; color: var(--ink); line-height: 1.35; }
+.bubble-en::after { content: " 🔊"; font-size: .8rem; opacity: .6; }
+.bubble-en:focus-visible { outline: 3px solid var(--blue); border-radius: 6px; }
+.bubble-ja { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.boot-error { margin-top: 24px; }
 .speaker .avatar { animation: bob 3s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateY(-3px); } }
 

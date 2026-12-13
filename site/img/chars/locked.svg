@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-label="まだ出会っていないなかま">
+<rect width="200" height="200" fill="#e7e2da"/>
+<path d="M28 200C32 164 62 150 100 150C138 150 168 164 172 200Z" fill="#cfc8bd"/>
+<path d="M60 98C60 50 140 50 140 98C140 132 122 152 100 152C78 152 60 132 60 98Z" fill="#cfc8bd"/>
+<text x="100" y="118" text-anchor="middle" font-family="sans-serif" font-size="56" font-weight="700" fill="#ffffff">?</text>
+</svg>

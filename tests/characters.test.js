@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { CHARACTERS, CHARACTER_BY_ID, STARTER_IDS, DEFAULT_PARTNER, pickVoice } from '../site/js/characters.js';
 import { itemsFor, PASSAGES } from '../site/js/data.js';
 
@@ -7,7 +8,9 @@ test('キャラIDは一意で、必須項目がそろう', () => {
   assert.equal(new Set(CHARACTERS.map((c) => c.id)).size, CHARACTERS.length);
   for (const c of CHARACTERS) {
     assert.match(c.id, /^[a-z]+$/);
-    for (const k of ['name', 'city', 'accent', 'intro', 'hello', 'color', 'skin', 'hair']) assert.ok(c[k], `${c.id}.${k}`);
+    for (const k of ['name', 'city', 'accent', 'intro', 'hello', 'color', 'skin', 'hair', 'outfit', 'eyes']) assert.ok(c[k], `${c.id}.${k}`);
+    assert.equal(c.catchphrase.length, 2, `${c.id} の決めぜりふは [英語, 日本語]`);
+    assert.ok(existsSync(new URL(`../site/img/chars/${c.id}.svg`, import.meta.url)), `${c.id} の顔イラストがある`);
     assert.ok(['en', 'es', 'id'].includes(c.lang));
     assert.ok(c.voices.length > 0);
   }
@@ -46,4 +49,13 @@ test('pickVoice: 完全一致 → 端末内の声を優先 → 同じ言語の�
   assert.equal(pickVoice(voices, ['en-SG', 'en-GB']).exact, false);
   assert.equal(pickVoice(voices, ['en-AU']).voice.lang.startsWith('en'), true);
   assert.equal(pickVoice(voices, ['ko-KR']), null);
+});
+
+test('顔イラストは生成スクリプトの出力と一致する（手で直さず node scripts/gen-portraits.mjs で作る）', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { portrait, lockedPortrait } = await import('../scripts/gen-portraits.mjs');
+  for (const c of CHARACTERS) {
+    assert.equal(readFileSync(new URL(`../site/img/chars/${c.id}.svg`, import.meta.url), 'utf8'), portrait(c), c.id);
+  }
+  assert.equal(readFileSync(new URL('../site/img/chars/locked.svg', import.meta.url), 'utf8'), lockedPortrait());
 });

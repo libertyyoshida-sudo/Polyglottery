@@ -44,6 +44,14 @@ test('くじ: 未所持から選び、全員そろったら null', () => {
   assert.equal(drawCharacter(['a', 'b'], ['a', 'b'], () => 0.5), null);
 });
 
-test('励ましは評価ごとに返る', () => {
-  for (const r of ['again', 'hard', 'good', 'easy', 'unknown']) assert.ok(cheer(r, () => 0.5).length > 0);
+test('励ましは易しい英語と日本語訳の組で、うまくいったときだけ決めぜりふが出る', () => {
+  const ch = { catchphrase: ['Brilliant!', '素晴らしい！'] };
+  for (const r of ['again', 'hard', 'good', 'easy', 'done', 'unknown']) {
+    const [en, ja] = cheer(ch, r, () => 0.5);
+    assert.match(en, /^[\x20-\x7E¡¿áéíóúñ’]+$/, `英語のみ: ${en}`);
+    assert.ok(ja.length > 0);
+  }
+  assert.deepEqual(cheer(ch, 'good', () => 0.1), ch.catchphrase);
+  assert.notDeepEqual(cheer(ch, 'again', () => 0.1), ch.catchphrase, '間違えたときは決めぜりふで流さない');
+  assert.ok(cheer(null, 'good', () => 0.1)[0].length > 0);
 });

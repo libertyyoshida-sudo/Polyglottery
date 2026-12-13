@@ -17,6 +17,8 @@
 - `npm run check` — 静的セキュリティ検査＋全テスト（1秒未満）。終了前に Stop フックが自動実行する
 - `node --test tests/<name>.test.js` — 失敗したテストだけ再実行
 - `npm run serve` — http://localhost:8080 でモックを確認（Python 3）
+- `npm run build` — 公開用の `dist/` を作る（版番号つき。CIが実行するので通常は不要）
+- `node scripts/gen-portraits.mjs` — なかまの顔SVGを再生成（`site/img/chars/` は手で編集しない）
 
 ## 構成
 
