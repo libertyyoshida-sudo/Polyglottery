@@ -367,3 +367,17 @@ textarea { width: 100%; font: inherit; padding: 12px; border-radius: 14px; borde
 .msg.me .msg-body { background: color-mix(in srgb, var(--brand) 18%, transparent); }
 .msg-en { margin: 0; font-weight: 800; }
 .msg-ja { margin: 2px 0 0; font-size: .8rem; color: var(--muted); }
+
+/* シーン別の会話集 */
+.pack-links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pack-link, .scene-link { display: grid; gap: 2px; padding: 12px; border: 2px solid var(--line); border-radius: 14px; text-decoration: none; color: var(--ink); background: var(--panel); }
+.pack-link span { font-size: 1.5rem; }
+.pack-link small, .scene-link small { color: var(--muted); font-size: .75rem; }
+.scene-list, .scene-phrases { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 8px; }
+.scene-phrase { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 10px; border: 2px solid var(--line); border-radius: 14px; }
+.scene-phrase .who { font-size: .7rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--brand) 18%, transparent); white-space: nowrap; }
+.scene-phrase.who-them .who { background: color-mix(in srgb, var(--blue-dark) 16%, transparent); }
+.scene-body { min-width: 0; }
+.scene-ja { margin: 0; font-size: .85rem; color: var(--muted); }
+.scene-tl { margin: 2px 0 0; font-weight: 800; font-size: 1.05rem; }
+.scene-actions { display: flex; gap: 4px; }

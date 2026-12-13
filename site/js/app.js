@@ -11,6 +11,7 @@ import { XP, levelInfo, addXp, todayProgress, weekStrip, drawCharacter, cheer, T
 import { avatar } from './avatar.js';
 import { PLANS, PLAN_BY_ID, priceLabel, trialLeft, useTrial } from './plans.js';
 import { SCENARIOS, SCENARIO_BY_ID, nextNode } from './aidemo.js';
+import { SCENE_PACKS, SCENE_LANGS, findScene, sceneLang } from './scenes.js';
 
 // ---- 保存 ----
 // localStorage へのアクセス自体が例外になる環境（ストレージ拒否設定など）ではメモリ上で動かす
@@ -200,6 +201,7 @@ function home() {
           h('span', { class: 'start-icon', 'aria-hidden': 'true' }, icon),
           h('strong', {}, `${m}分`), h('span', { class: 'start-name' }, name),
           h('span', { class: 'start-steps' }, buildMenu(m).map((s) => STEP_LABELS[s.kind]).join(' → '))))),
+    scenesBanner(),
     state.tickets > 0
       ? h('a', { class: 'panel ticket-banner', href: '#/draw' }, h('span', { 'aria-hidden': 'true' }, '🎟️'), h('strong', {}, `くじが${state.tickets}枚！新しいなかまに会いに行こう`), h('span', { 'aria-hidden': 'true' }, '→'))
       : null,
@@ -417,6 +419,7 @@ function phrases() {
       h('p', {}, prof.plan),
       h('button', { type: 'button', class: 'btn text', onclick: () => { state.profile = null; persist(); phrases(); } }, '診断をやり直す'),
     ),
+    scenesBanner(),
     h('section', { class: 'panel' },
       h('h3', {}, 'おすすめの言語の順番'),
       h('ul', { class: 'lang-plan' }, recs.map((r) =>
@@ -912,6 +915,67 @@ function aiChat() {
   if (last && last.scrollIntoView) last.scrollIntoView({ block: 'nearest' });
 }
 
+
+// ---- シーン別の会話集（旅行編・バイト編） ----
+function scenesBanner() {
+  return h('section', { class: 'panel scenes-banner' },
+    h('h3', {}, 'シーン別の会話集'),
+    h('div', { class: 'pack-links' }, SCENE_PACKS.map((pk) =>
+      h('a', { class: 'pack-link', href: `#/scenes/${pk.id}` },
+        h('span', { 'aria-hidden': 'true' }, pk.icon), h('strong', {}, pk.title), h('small', {}, pk.role)))));
+}
+
+let sceneLangPick = null; // 会話集で選んでいる言語（保存しない）
+let hideTl = false; // 外国語をかくして自分でテストする
+
+function scenesIndex(packId) {
+  const packs = packId ? SCENE_PACKS.filter((p) => p.id === packId) : SCENE_PACKS;
+  render(
+    h('section', { class: 'panel' },
+      h('h1', { class: 'title' }, 'シーン別の会話集'),
+      h('p', { class: 'hint' }, '旅行で使う言葉と、日本のお店や宿で海外のお客さんを迎える言葉。英語・韓国語・中国語で練習できます。訳はモック用で未監修です。')),
+    ...packs.map((pk) => h('section', { class: 'panel' },
+      h('h2', {}, `${pk.icon} ${pk.title}`),
+      h('p', { class: 'hint' }, pk.role),
+      h('ul', { class: 'scene-list' }, pk.scenes.map((sc) =>
+        h('li', {}, h('a', { class: 'scene-link', href: `#/scenes/${pk.id}/${sc.id}` },
+          h('strong', {}, sc.title), h('small', {}, `${sc.phrases.length}フレーズ・${LANGS[sc.lang].label}から`))))))),
+    packId ? h('p', { class: 'center' }, h('a', { class: 'link', href: '#/scenes' }, 'ほかの会話集も見る')) : null,
+  );
+}
+
+function sceneScreen(pack, scene) {
+  const lang = sceneLang(scene, sceneLangPick);
+  const ch = CHARACTER_BY_ID[state.partner[lang]];
+  const langTabs = h('div', { class: 'langs', role: 'radiogroup', 'aria-label': '練習する言語' },
+    SCENE_LANGS.map((code) => h('button', { type: 'button', role: 'radio', 'aria-checked': String(lang === code), class: 'seg',
+      onclick: () => { sceneLangPick = code; sceneScreen(pack, scene); } }, LANGS[code].label)));
+  const hideBtn = h('button', { type: 'button', class: 'btn small ghost', 'aria-pressed': String(hideTl),
+    onclick: () => { hideTl = !hideTl; sceneScreen(pack, scene); } }, hideTl ? '外国語を見せる' : '外国語をかくしてテスト');
+  const row = (ph) => {
+    const tl = h('p', { class: 'scene-tl', lang, hidden: hideTl }, ph[lang]);
+    const reveal = hideTl ? h('button', { type: 'button', class: 'btn text', onclick: (e) => { tl.hidden = false; e.currentTarget.remove(); } }, '答えを見る') : null;
+    return h('li', { class: `scene-phrase who-${ph.who}` },
+      h('span', { class: 'who' }, ph.who === 'me' ? '言う' : '聞く'),
+      h('div', { class: 'scene-body' }, h('p', { class: 'scene-ja' }, ph.ja), tl, reveal),
+      h('div', { class: 'scene-actions' },
+        playBtn(ch, ph[lang], {}, '▶'),
+        h('button', { type: 'button', class: 'play', 'aria-label': '3回聞く', disabled: !canSpeak, onclick: () => speakRepeat(ch, ph[lang], 3) }, '×3')));
+  };
+  render(
+    h('section', { class: 'panel' },
+      h('p', { class: 'eyebrow' }, `${pack.icon} ${pack.title}・${pack.role}`),
+      h('h1', { class: 'title' }, scene.title),
+      langTabs,
+      bubble(ch, ['Listen, then say it out loud!', '聞いたら、声に出して言ってみよう！'], { size: 64 }).node,
+      h('p', { class: 'hint' }, scene.tip),
+      h('p', { class: 'hint' }, '「言う」は自分が話す文、「聞く」は相手から聞く文です。'),
+      hideBtn),
+    h('section', { class: 'panel' }, h('ol', { class: 'scene-phrases' }, scene.phrases.map(row))),
+    h('p', { class: 'center' }, h('a', { class: 'link', href: `#/scenes/${pack.id}` }, `${pack.title}の一覧へ`)),
+  );
+}
+
 // ---- ルーティング ----
 function route() {
   screenId += 1;
@@ -925,7 +989,14 @@ function route() {
   else if (r === '#/draw') draw();
   else if (r === '#/plans') plans();
   else if (r === '#/ai') aiChat();
-  else home();
+  else if (r === '#/scenes') scenesIndex(null);
+  else if (r.startsWith('#/scenes/')) {
+    const [packId, sceneId] = r.slice('#/scenes/'.length).split('/');
+    const found = sceneId ? findScene(packId, sceneId) : null;
+    if (found) sceneScreen(found.pack, found.scene);
+    else if (!sceneId && SCENE_PACKS.some((p) => p.id === packId)) scenesIndex(packId);
+    else scenesIndex(null);
+  } else home();
 }
 window.addEventListener('hashchange', route);
 document.getElementById('nav-home').addEventListener('click', goHome);
